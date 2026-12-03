@@ -85,7 +85,39 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .bitem.sch{background:#2c3a5e}.bitem.cas{background:#4a3a10;border-color:#ffd166}
 
 </style>
-<style>/*WQCSS*/.wq{display:inline-block;font-size:.6em;line-height:1.4;max-width:34em;word-break:keep-all;text-align:center}.mon .wq,.bub .wq{font-size:.8em;max-width:11em}</style><style>/*GENBG*/body{background:linear-gradient(rgba(12,14,30,.55),rgba(12,14,30,.75)),url(art/bg_idle.webp) center/cover fixed no-repeat!important}</style></head>
+<style>/*WQCSS*/.wq{display:inline-block;font-size:.6em;line-height:1.4;max-width:34em;word-break:keep-all;text-align:center}.mon .wq,.bub .wq{font-size:.8em;max-width:11em}</style><style>/*GENBG*/body{background:linear-gradient(rgba(12,14,30,.55),rgba(12,14,30,.75)),url(art/bg_idle.webp) center/cover fixed no-repeat!important}</style><style>/*IDLE3D*/
+.iwrap{grid-template-columns:1.5fr 1fr!important;max-width:1240px!important}
+.land{aspect-ratio:16/10;height:auto!important;min-height:0!important;background:#7cc85a url(art3d/idle/land.webp) center/100% 100% no-repeat!important;border:4px solid #fff3!important;box-shadow:0 10px 30px #0007,inset 0 0 0 2px #0004;border-radius:22px}
+.land .river{display:none}
+.castlezone{left:50%!important;top:26.6%!important;width:40%;transform:translate(-50%,-72%)!important;display:block!important;filter:none!important;z-index:30!important;text-align:center}
+.castlezone img{width:100%;display:block;pointer-events:none}
+.castlezone .sign{display:inline-block;transform:translateY(-160%);background:#fff8e8;color:#7a4a1a;border:3px solid #b8804a;border-radius:10px;padding:2px 10px;font-family:Jua;font-size:clamp(11px,1.4vw,15px);box-shadow:0 3px 0 #0004}
+.bld{position:absolute;width:15%;transform:translate(-50%,-75%)!important;filter:none!important;pointer-events:none}
+.bld img{width:100%;display:block}
+.walker{width:8.5%;font-size:0!important;animation:walk3 22s linear infinite!important;z-index:95!important;pointer-events:none}
+.walker img{width:100%;display:block;animation:bob .38s ease-in-out infinite alternate}
+.walker.w1{top:92.5%!important}.walker.w2{top:53.5%!important;animation-duration:30s!important;animation-delay:-9s!important}.walker.w3{top:94.5%!important;width:6.5%;animation-duration:15s!important;animation-delay:-4s!important}
+@keyframes walk3{0%{left:-8%;transform:translate(-50%,-85%) scaleX(1)}49.9%{left:108%;transform:translate(-50%,-85%) scaleX(1)}50%{left:108%;transform:translate(-50%,-85%) scaleX(-1)}100%{left:-8%;transform:translate(-50%,-85%) scaleX(-1)}}
+@keyframes bob{to{transform:translateY(-7%) rotate(2deg)}}
+.istat .chip{background:linear-gradient(#3b4380,#2a2f62);border:2px solid #5a64b8;box-shadow:0 3px 0 #0006;font-family:Jua}
+.chip.money{background:linear-gradient(#ffd75e,#f0a91d)!important;color:#5a3500!important;border-color:#fff2b0!important;text-shadow:0 1px 0 #fff8}
+.cbar .bar{height:20px;background:#1a1d3a;border:3px solid #5a64b8;box-shadow:inset 0 3px 6px #0008}.cbar .bar i{background:linear-gradient(#ffe27a,#f6a21b);box-shadow:inset 0 -4px 0 #0002,inset 0 3px 0 #fff6}
+.qcard,.shop{background:linear-gradient(#323a78,#252a5a)!important;border:3px solid #5a64b8!important;box-shadow:0 8px 0 #0005,0 12px 24px #0006!important;border-radius:22px!important}
+.ich button{background:linear-gradient(#4a54a8,#3a4290)!important;border:3px solid #7a86e0!important;box-shadow:0 6px 0 #1c2050,0 8px 12px #0005!important;color:#fff;text-shadow:0 2px 0 #0006}
+.ich button:hover{filter:brightness(1.1)}
+.ich button:active{transform:translateY(4px);box-shadow:0 2px 0 #1c2050!important}
+.ich button.good{background:linear-gradient(#3ed47a,#1f9a55)!important;border-color:#a8ffc8!important}.ich button.bad{background:linear-gradient(#ff6a7e,#c0324a)!important;border-color:#ffc0c8!important}
+.bitem{background:linear-gradient(#3f4894,#30377a)!important;border:3px solid #5a64b8!important;border-radius:16px!important;box-shadow:0 5px 0 #1c2050;padding:6px 10px 6px 6px!important}
+.bitem:not(:disabled):hover{border-color:#ffd166!important;transform:translateY(-2px)!important}
+.bitem:not(:disabled):active{transform:translateY(3px)!important;box-shadow:0 2px 0 #1c2050}
+.bitem .be{width:58px!important;height:58px;display:flex;align-items:center;justify-content:center;background:radial-gradient(#ffffff2a,#0000 70%);border-radius:12px}
+.bitem .be img{width:58px;height:58px;object-fit:contain;filter:drop-shadow(0 3px 2px #0006)}
+.bitem .bc{background:linear-gradient(#ffd75e,#f0a91d);color:#5a3500!important;padding:4px 10px;border-radius:999px;border:2px solid #fff2b0;box-shadow:0 3px 0 #a06a00;font-size:15px}
+.bitem:disabled .bc{filter:grayscale(.7)}
+.bitem.cas{background:linear-gradient(#8a6a1a,#5a420a)!important;border-color:#ffd166!important}
+.dragon{width:22%!important;font-size:0!important;filter:drop-shadow(0 0 18px #ff4d4d)!important}.dragon img{width:100%}
+.popb{animation:popb .5s cubic-bezier(.3,1.7,.6,1)}@keyframes popb{0%{transform:scale(.1) translateY(30%)}100%{transform:scale(1)}}
+</style></head>
 <body class="g6">
 <div class="hud"><a href="index.html">🏠</a><span class="t">👑 꼬마 왕국 키우기</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
 <div id="app"></div>
@@ -347,6 +379,7 @@ const BLD=[
   {e:'🏬',n:'시장',c:3000,i:90},{e:'⚒️',n:'대장간',c:12000,i:330},{e:'🗼',n:'마법탑',c:50000,i:1200}];
 const GOAL=L(2e6,3e6,4e6);
 const PARTS=[{e:'🧱',n:'튼튼한 성벽',r:.1},{e:'🗼',n:'높은 망루',r:.2},{e:'🚪',n:'커다란 성문',r:.3},{e:'🏰',n:'왕의 성 완성',r:.4}];
+const LOTS=[[36.25, 45.99], [63.75, 45.99], [36.25, 70.07], [63.75, 70.07], [22.5, 45.99], [77.5, 45.99], [36.25, 81.45], [63.75, 81.45], [22.5, 70.07], [77.5, 70.07], [22.5, 35.28], [77.5, 35.28], [8.75, 45.99], [91.25, 45.99], [22.5, 81.45], [77.5, 81.45], [8.75, 70.07], [91.25, 70.07], [8.75, 35.28], [91.25, 35.28], [8.75, 81.45], [91.25, 81.45]];
 const GROW=1.17,ANSMODE=L('choice','choice','keypad');
 const RANKS=[[0,'🏕️ 작은 텃밭'],[8,'🏡 시골 마을'],[20,'🏘️ 북적 마을'],[40,'🏙️ 읍내'],[65,'🌆 큰 도시']];
 let AUTO=false,TS=1;
@@ -369,11 +402,11 @@ const GAMEDEF={
   partCost(){return GOAL*PARTS[S.run.castle].r},
   play(){const r=S.run;
     $('#app').innerHTML=`<div class="iwrap"><div class="ileft"><div class="istat"><span class="chip money" id="coins"></span><span class="chip" id="ips"></span><span class="chip" id="rank"></span><span class="chip" id="time"></span></div>
-      <div class="land" id="land"><div class="river"></div><div class="castlezone" id="cz"></div><div id="slots"></div><div class="walker w1">🧑‍🌾</div><div class="walker w2">👧</div><div class="walker w3">🐕</div></div>
+      <div class="land" id="land"><div class="river"></div><div class="castlezone" id="cz"></div><div id="slots"></div><div class="walker w1"><img src="art3d/idle/w1.webp" alt=""></div><div class="walker w2"><img src="art3d/idle/w2.webp" alt=""></div><div class="walker w3"><img src="art3d/idle/w3.webp" alt=""></div></div>
       <div class="cbar"><div class="muted">🏰 왕의 성 공사</div><div class="bar"><i id="cbar"></i></div><div id="cparts"></div></div></div>
       <div class="iright"><div class="panel qcard"><div class="qt">📜 문제를 풀어 금화를 모아요! <span id="combo"></span></div><div class="qq" id="qq"></div><div id="qa"></div><div class="rw" id="rw"></div></div>
       <div class="panel shop" id="shop"></div></div></div>`;
-    this.slotsEl=$('#slots');r.slots.forEach(s=>this.drawSlot(s,false));this.drawCastle();this.ask();this.drawShop();this.hud();
+    if(r.slots.length>LOTS.length)r.slots=r.slots.sort((a,b)=>b.b-a.b).slice(0,LOTS.length);if(r.slots.length>LOTS.length)r.slots=r.slots.sort((a,b)=>b.b-a.b).slice(0,LOTS.length);if(r.slots.length>LOTS.length)r.slots=r.slots.sort((a,b)=>b.b-a.b).slice(0,LOTS.length);this.slotsEl=$('#slots');r.slots.forEach(s=>this.drawSlot(s,false));this.drawCastle();this.ask();this.drawShop();this.hud();
     clearInterval(this.iv);let last=performance.now(),saveT=0,popT=0;
     this.iv=setInterval(()=>{const now=performance.now(),raw=(now-last)/1000,dt=raw*TS;last=now;if(r.done)return;r.coins+=this.inc()*dt;r.t+=raw;saveT+=dt;popT+=dt;
       if(popT>1.6&&r.slots.length){popT=0;const sl=pick(r.slots);const el=this.slotsEl.children[r.slots.indexOf(sl)];if(el&&!FAST){const p=rect(el);floatAt(p.x,p.y-20,'+'+fmt(BLD[sl.b].i*1.6),'#ffe066')}}
@@ -391,7 +424,7 @@ const GAMEDEF={
     else{r.combo=0;r.wrong++;SND.bad();if(btn){btn.classList.add('bad');[...$('#qa .ich').children].forEach((b,i)=>{if(Math.abs(aval(this.ch[i])-aval(this.Q.a))<1e-9)b.classList.add('good')})}$('#qq').classList.remove('shake');void $('#qq').offsetWidth;$('#qq').classList.add('shake')}
     this.lock=true;setTimeout(()=>{this.lock=false;this.ask()},AUTO?1:ok?220:900);this.hud();this.refreshShop()},
   drawShop(){const r=S.run;
-    $('#shop').innerHTML=`<h3 style="margin:0 0 8px">🏗️ 건물 짓기</h3>${BLD.map((b,i)=>`<button class="bitem" data-i="${i}"><span class="be">${b.e}</span><span class="bn"><b>${b.n}</b> <small>×<span class="own"></span></small><br><small>초당 +${fmt(b.i)}</small></span><span class="bc"></span></button>`).join('')}
+    $('#shop').innerHTML=`<h3 style="margin:0 0 8px">🏗️ 건물 짓기</h3>${BLD.map((b,i)=>`<button class="bitem" data-i="${i}"><span class="be"><img src="art3d/idle/i${i}.webp" alt=""></span><span class="bn"><b>${b.n}</b> <small>×<span class="own"></span></small><br><small>초당 +${fmt(b.i)}</small></span><span class="bc"></span></button>`).join('')}
       <button class="bitem sch" data-i="s"><span class="be">📚</span><span class="bn"><b>공부방</b> <small>Lv.<span class="own"></span></small><br><small>정답 보상 2배!</small></span><span class="bc"></span></button>
       <button class="bitem cas" data-i="c"><span class="be" id="cpe"></span><span class="bn"><b id="cpn"></b><br><small>왕의 성 공사</small></span><span class="bc"></span></button>`;
     $('#shop').querySelectorAll('.bitem').forEach(b=>b.onclick=()=>this.buy(b.dataset.i));this.refreshShop()},
@@ -403,11 +436,11 @@ const GAMEDEF={
   buy(k){const r=S.run;
     if(k==='s'){const c=this.schCost();if(r.coins<c)return;r.coins-=c;r.sch++;SND.good();banner('📚 공부방 Lv.'+r.sch);}
     else if(k==='c'){if(r.castle>=4)return;const c=this.partCost();if(r.coins<c)return;r.coins-=c;r.castle++;SND.win();this.drawCastle(true);banner(PARTS[r.castle-1].e+' '+PARTS[r.castle-1].n+'!');if(r.castle>=4)return this.win()}
-    else{const i=+k,c=this.cost(i);if(r.coins<c)return;r.coins-=c;r.own[i]++;SND.coin();if(r.slots.length<48){const s={b:i,x:R(4,92),y:R(30,88)};r.slots.push(s);this.drawSlot(s,true)}else{const s=r.slots.find(s=>s.b<i);if(s){s.b=i;this.slotsEl.children[r.slots.indexOf(s)].textContent=BLD[i].e}}}
+    else{const i=+k,c=this.cost(i);if(r.coins<c)return;r.coins-=c;r.own[i]++;SND.coin();if(r.slots.length<LOTS.length){const s={b:i};r.slots.push(s);this.drawSlot(s,true)}else{let s=null;r.slots.forEach(x=>{if(x.b<i&&(!s||x.b<s.b))s=x});if(s){s.b=i;const el=this.slotsEl.children[r.slots.indexOf(s)];if(el){el.innerHTML=`<img class="popb" src="art3d/idle/b${i}.webp" alt="">`}}}}
     save();this.hud();this.refreshShop()},
-  drawSlot(s,anim){const e=h('div','bld'+(anim?' popin':''),BLD[s.b].e);e.style.left=s.x+'%';e.style.top=s.y+'%';e.style.fontSize=(26+s.b*5)+'px';e.style.zIndex=Math.round(s.y);this.slotsEl.appendChild(e);if(anim&&!FAST){const p=rect(e);burst(p.x,p.y,'✨',6)}},
-  drawCastle(anim){const r=S.run;$('#cz').innerHTML=PARTS.slice(0,r.castle).map((p,i)=>`<span class="cp${anim&&i===r.castle-1?' popin':''}" style="font-size:${i===3?96:52}px">${p.e}</span>`).join('')||'<span class="muted" style="font-size:15px">🚧 성을 지을 자리</span>'},
-  spawnDragon(){const r=S.run;this.dragon=true;const d=h('div','dragon','🐉');$('#land').appendChild(d);SND.beep();
+  drawSlot(s,anim){const k=S.run.slots.indexOf(s),p=LOTS[k%LOTS.length];const e=h('div','bld',`<img${anim?' class="popb"':''} src="art3d/idle/b${s.b}.webp" alt="">`);e.style.left=p[0]+'%';e.style.top=p[1]+'%';e.style.zIndex=Math.round(p[1]);this.slotsEl.appendChild(e);if(anim&&!FAST){setTimeout(()=>{const q=rect(e);burst(q.x,q.y,'✨',6)},50)}},
+  drawCastle(anim){const r=S.run;$('#cz').innerHTML=r.castle?`<img${anim?' class="popb"':''} src="art3d/idle/c${r.castle}.webp" alt="">`:'<span class="sign">🚧 성을 지을 자리</span>'},
+  spawnDragon(){const r=S.run;this.dragon=true;const d=h('div','dragon','<img src="e3d/1f409.webp" alt="">');$('#land').appendChild(d);SND.beep();
     let gone=false;const flee=()=>{if(gone)return;gone=true;d.remove();this.dragon=false;r.dragonT=R(100,150)};setTimeout(()=>{if(!this.fighting)flee()},15000);
     d.onclick=()=>{this.fighting=true;let need=3,left=(GRADE<=2?40:50)+(LV==='easy'?15:LV==='hard'?-10:0);const md=h('div','modal',`<div class="panel popin"><div style="font-size:70px" id="dg">🐉</div><h2>용을 물리쳐라! <span id="dn">${need}</span>번 남음</h2><div class="qq" id="dq"></div><div class="ich" id="dch"></div><p>⏳ <b id="dt">${left}</b>초</p></div>`);document.body.appendChild(md);
       const tm=setInterval(()=>{left--;md.querySelector('#dt').textContent=left;if(left<=0)end(false)},1000);
