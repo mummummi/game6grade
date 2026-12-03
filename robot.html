@@ -338,5 +338,6 @@ window.__robot={get S(){return S},MODS,MAZES,MS,wireRules,G,newRobot,startGame,s
  if(d.pw){d.pw.word.split('').forEach((ch,i)=>{const t=d.pw.cols[i].indexOf(ch);for(let j=0;j<t;j++)sol.push(()=>document.querySelectorAll(`#m_pw .col button[data-i="${i}"][data-v="1"]`)[0].click())});sol.push(()=>document.querySelector('#m_pw .okb').click())}
  sol.forEach(f=>f());return S.strikes}};
 </script>
+<script src="e3d.js"></script>
 </body>
 </html>
