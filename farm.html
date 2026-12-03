@@ -126,11 +126,32 @@ button{font:inherit;color:inherit;cursor:pointer}
 .mission.order{background:linear-gradient(90deg,#fff3d6,#fff);border-color:#f3cf55}
 .truck{position:absolute;bottom:1%;left:-35%;font-size:42px;animation:truck 1.3s ease-in forwards;z-index:6;white-space:nowrap}@keyframes truck{to{left:105%}}
 </style>
-<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_farm.webp) center/cover fixed no-repeat!important}</style></head>
+<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_farm.webp) center/cover fixed no-repeat!important}</style><style>/*FARM3D*/
+.scene{border-radius:24px;border:4px solid #fff;box-shadow:0 10px 0 #0000001a,0 16px 34px #0000002a!important}
+.hz3{position:absolute;left:0;right:0;top:0;height:43%;background:url(art3d/farm/horizon.webp) center bottom/100% auto no-repeat;z-index:1;pointer-events:none;transition:filter 1.2s}
+.ground{background:#7cc455 url(art3d/farm/ground.webp) center top/cover no-repeat!important;z-index:1}
+.night .hz3,.night .ground{filter:brightness(.55) saturate(.8) hue-rotate(10deg)}
+.field{gap:4px 6px!important}
+.plot{background:url(art3d/farm/bed0.webp) center/100% 100% no-repeat!important;box-shadow:none!important;border-radius:0!important;overflow:visible}
+.plot.wet{background-image:url(art3d/farm/bed1.webp)!important}
+.plot.ripe{box-shadow:none!important;filter:drop-shadow(0 0 6px #ffe066) drop-shadow(0 0 3px #fff7)}
+.plot:hover{transform:translateY(-3px) scale(1.02)}
+.plot .pl{font-size:0!important;position:absolute!important;left:50%;bottom:22%;width:62%;transform:translateX(-50%);pointer-events:none}
+.plot .pl img{width:100%;display:block}
+.plot .pl.glow img{animation:ripeb 1.2s ease-in-out infinite}@keyframes ripeb{50%{transform:translateY(-6%) scale(1.04)}}
+.gauge{bottom:9%!important;height:7px!important;border:2px solid #fff8;background:#0006!important}.gauge u{background:linear-gradient(#b8f27a,#6cc04a)!important}
+.bug{z-index:3;top:-8%!important}.dropi{z-index:3;top:4%!important}
+.scare{font-size:0!important;width:8%;left:41%!important;top:3%!important;z-index:1}.scare img{width:100%}
+.coop{font-size:0!important;background:none!important;padding:0!important;left:69.5%!important;top:64%!important;display:flex;align-items:flex-end;width:15%;z-index:2}
+.coop img.cp{width:70%}.coop img.ck{width:24%;margin-left:-8%;animation:peck 1.4s ease-in-out infinite}.coop img.ck:nth-child(odd){animation-delay:-.7s}
+@keyframes peck{50%{transform:rotate(-12deg) translateY(4%)}}
+.board{background:linear-gradient(#fff8e1,#ffefc4)!important;border:4px solid #a8743f!important;box-shadow:0 6px 0 #6b4020,0 10px 16px #0003!important;border-radius:14px!important}
+.cloud{filter:drop-shadow(0 6px 6px #0001)}
+</style></head>
 <body class="g6">
 <div class="hud"><a href="index.html">🏠</a><span class="t">🌱 우리 반 꼬마 농장</span><span class="chip" id="hDay">📅</span><span class="chip money" id="hMoney">💰</span><span class="chip" id="hRep">⭐</span><span class="goalbar" title="목표"><i id="hGoal"></i></span><span class="lvpill" id="hLv"></span><button class="ib" id="mute">🔔</button></div>
 <div id="wrap">
-  <div class="scene" id="scene"><div class="sky" id="sky"></div><div class="sun" id="sun">☀️</div><div class="ground" id="ground"></div><div class="world" id="world"></div><div class="wx" id="wx"></div><div class="daybanner" id="banner"></div></div>
+  <div class="scene" id="scene"><div class="sky" id="sky"></div><div class="hz3"></div><div class="sun" id="sun">☀️</div><div class="ground" id="ground"></div><div class="world" id="world"></div><div class="wx" id="wx"></div><div class="daybanner" id="banner"></div></div>
   <div class="panel" id="panel"></div>
 </div>
 <div class="ov hide" id="ov"><div class="box" id="box"></div></div>
@@ -324,16 +345,17 @@ const GAMEDEF={
   progress(){return S.money/D.goal},
   won(){return S.money>=D.goal},
   summary(){return[['모은 돈',won(S.money)],['목표',won(D.goal)],['수확한 작물',S.g.harv+'개'],['시든 작물',S.g.dead+'개']].concat(F.has('orders')?[['완료한 주문',S.g.ordersDone+'번']]:[])},
+  simg(p){if(p.dead)return'dead';const c=CROP[p.c];if(p.age>=c.days)return'r_'+p.c;if(p.age===0)return'seed';return p.age/c.days<.5?'sprout':'grow'},
   stage(p){if(p.dead)return'🥀';if(!p.c)return'';const c=CROP[p.c];if(p.age>=c.days)return c.e;if(p.age===0)return'🌰';return p.age/c.days<.5?'🌱':'🌿'},
   scene(){
     const w=$('#world'),g=S.g;w.innerHTML='';
-    $('#ground').style.background='linear-gradient(#9bd36b,#7cc04f 30%,#6aa843)';
-    w.appendChild(h('div','farmhouse','🏡'));w.appendChild(h('div','tree1 wiggle','🌳'));
-    if(g.up.scare)w.appendChild(h('div','scare wiggle','🧑‍🌾'));
-    if(g.up.coop)w.appendChild(h('div','coop',`🛖${'🐔'.repeat(g.up.coop)}`));
+    
+    
+    if(g.up.scare)w.appendChild(h('div','scare wiggle','<img src="art3d/farm/scare.webp" alt="">'));
+    if(g.up.coop)w.appendChild(h('div','coop','<img class="cp" src="art3d/farm/coop.webp" alt="">'+'<img class="ck" src="art3d/farm/chick.webp" alt="">'.repeat(g.up.coop)));
     const f=h('div','field'+(g.up.green?' green':''));f.style.gridTemplateColumns=`repeat(${g.plots.length>6?4:3},1fr)`;
     g.plots.forEach((p,i)=>{const d=h('button','plot'+(p.w?' wet':'')+(p.c&&!p.dead&&p.age>=CROP[p.c].days?' ripe':''),'');d.dataset.i=i;
-      const st=this.stage(p);if(st){const s=h('span','pl'+(p.c&&p.age>=CROP[p.c].days&&!p.dead?' sparkle glow':''),st);d.appendChild(s)}
+      const st=this.stage(p);if(st){const s=h('span','pl'+(p.c&&p.age>=CROP[p.c].days&&!p.dead?' sparkle glow':''),`<img src="art3d/farm/${this.simg(p)}.webp" alt="${st}">`);d.appendChild(s)}
       if(p.c&&!p.dead&&p.age<CROP[p.c].days)d.appendChild(h('i','gauge',`<u style="width:${p.age/CROP[p.c].days*100}%"></u>`));
       if(p.bug)d.appendChild(h('span','bug wiggle','🐛'));if(p.w)d.appendChild(h('span','dropi','💧'));if(i<g.up.spr*3)d.appendChild(h('span','sprk','⛲'));
       d.onclick=()=>this.tap(i,d);f.appendChild(d)});
