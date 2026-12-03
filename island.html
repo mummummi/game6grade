@@ -63,7 +63,15 @@ input[type=text],input[type=number]{font-family:inherit;font-size:22px;padding:8
   body.kids .muted{font-size:16px}
   .speak{background:transparent;color:var(--gold,#f2c14e);font-size:20px;padding:0 8px}
 </style>
-<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_island.webp) center/cover fixed no-repeat!important}</style></head>
+<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_island.webp) center/cover fixed no-repeat!important}</style><style>/*ISL3D*/
+.scene{background:url(art3d/island/scene.webp) center bottom/100% auto no-repeat,linear-gradient(#6ec3ff,#bfe9ff 70%)!important;height:auto!important;aspect-ratio:5.37;min-height:140px;border:4px solid #fff;box-shadow:0 8px 0 #0000001a,0 12px 24px #0002!important;border-radius:20px!important}
+.scene .e{font-size:clamp(30px,5vw,46px)!important}
+.scene .wp{position:absolute;left:68%;bottom:10%;width:12%;filter:drop-shadow(0 4px 3px #0003)}
+.act{background:linear-gradient(#ffffff,#eef9f5)!important;box-shadow:0 5px 0 var(--line),0 8px 14px #0001;border-radius:18px!important;transition:transform .12s}
+.act:hover{transform:translateY(-2px)}.act.on{box-shadow:0 5px 0 var(--sea),0 8px 14px #0002!important}
+.btn{background:linear-gradient(#2fa8cc,#1e88a8)!important;box-shadow:0 5px 0 var(--sea2),0 8px 12px #0002!important}
+.card{border-radius:22px!important;box-shadow:0 6px 0 var(--line),0 10px 24px #0001!important}
+</style></head>
 <body>
 <div class="wrap">
   <div class="top"><div class="brand">🏝️ 무인도에서 살아남기</div><div class="stats" id="stats"></div></div>
@@ -114,7 +122,7 @@ function hpBar(){const c=S.hp>60?'#2e9e5b':S.hp>30?'#f0a500':'#e5482f';return `<
 function fireBar(){return `<div class="fire"><i style="width:${Math.min(100,S.fire/GOAL*100)}%"></i><span>봉화대 ${S.fire} / ${GOAL}</span></div>`}
 
 function intro(){
-  $('app').innerHTML=`<div class="card center fade"><div class="scene"><span class="e" style="left:12%;top:20px">☀️</span><span class="e" style="left:60%;top:95px">🏝️</span><span class="e" style="left:30%;top:100px">🧍</span><span class="e" style="left:38%;top:100px">🧍</span></div>
+  $('app').innerHTML=`<div class="card center fade"><div class="scene"><span class="e" style="left:12%;top:20px">☀️</span></div>
   <h1 style="margin-top:12px">무인도에서 살아남기</h1><p class="muted">${GRADE}학년 · ${LVN} · 2인 협동 생존 시뮬레이션 · 7일</p>
   <div style="text-align:left;background:#f7fcfa;border-radius:14px;padding:14px 16px;margin:12px 0">
   배가 폭풍에 휩쓸려 둘만 작은 무인도에 떠밀려 왔어요! 라디오에서 <b>7일째 저녁에 구조선이 섬 옆을 지나간다</b>는 소식이 들려요.<br><br>
@@ -132,7 +140,7 @@ function morning(){
   const p=PLAN[S.day-1];
   if(!S.evDone&&p.ev&&p.ev.f){p.ev.f(S);S.evDone=true;save();stats()}
   $('app').innerHTML=`<div class="card fade"><h2>🌅 ${S.day}일째 아침 · ${p.w}</h2>
-  <div class="scene"><span class="e" style="left:8%;top:14px">${p.w.split(' ')[0]}</span><span class="e" style="left:55%;top:95px">🏝️</span><span class="e" style="left:25%;top:100px">🧍</span><span class="e" style="left:33%;top:100px">🧍</span>${S.fire?`<span class="e" style="left:72%;top:92px">🪵</span>`:''}</div>
+  <div class="scene"><span class="e" style="left:8%;top:14px">${p.w.split(' ')[0]}</span>${S.fire?`<img class="wp" src="art3d/island/wood${S.fire>=GOAL*2/3?3:S.fire>=GOAL/3?2:1}.webp" alt="">`:''}</div>
   ${p.ev?`<div class="event"><b>${p.ev.t}</b><br>${p.ev.d}${S.day===3&&S.monkey!=null?`<br>→ 원숭이가 가져간 식량: <b>${S.monkey}개</b>`:''}</div>`:''}
   <div style="margin-top:10px">❤️ 우리 팀 체력 ${S.hp} / 100 ${hpBar()}</div>
   <div style="margin-top:10px">${fireBar()}</div>
