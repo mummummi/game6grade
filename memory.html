@@ -64,7 +64,16 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .legend span{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;margin:0 4px}
 
 </style>
-<style>/*GENBG*/body{background:linear-gradient(rgba(12,14,30,.55),rgba(12,14,30,.75)),url(art/bg_memory.webp) center/cover fixed no-repeat!important}</style></head>
+<style>/*GENBG*/body{background:linear-gradient(rgba(12,14,30,.55),rgba(12,14,30,.75)),url(art/bg_memory.webp) center/cover fixed no-repeat!important}</style><style>/*GSKIN*/
+.panel{background:linear-gradient(color-mix(in srgb,var(--card,#2a2f5a) 92%,#fff),var(--card,#2a2f5a))!important;box-shadow:0 7px 0 #0004,0 12px 26px #0003!important;border-radius:24px!important}
+.btn{background-image:linear-gradient(#ffffff40,#ffffff00 55%)!important;border:2px solid #ffffff55!important;text-shadow:0 1px 0 #fff6}
+.btn:hover{filter:brightness(1.06)}
+.chip{box-shadow:0 3px 0 #0003}
+</style><style>/*MEM3D*/
+.card .f{background:url(art3d/quiz/cardback.webp) center/contain no-repeat!important;border:none!important;box-shadow:none!important;font-size:0!important;filter:drop-shadow(0 5px 4px #0005)}
+.card:hover .f{filter:brightness(1.08) drop-shadow(0 7px 6px #0005)}
+.card .b{box-shadow:0 5px 0 #0004,0 8px 14px #0003!important}
+</style></head>
 <body>
 <div class="hud"><a href="index.html">🏠</a><span class="t">🃏 기억력 짝꿍 카드</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="tts" title="문제 읽어 주기">🗣️</button><button class="ib" id="mute" title="소리">🔊</button></div>
 <div id="app"></div>
