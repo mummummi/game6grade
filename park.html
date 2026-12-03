@@ -126,11 +126,38 @@ button{font:inherit;color:inherit;cursor:pointer}
 .walker{position:absolute;font-size:24px;transform:translate(-50%,-50%);transition:left 1.1s ease-in-out,top 1.1s ease-in-out;z-index:5}
 .walker .say{position:absolute;left:60%;top:-26px;font-size:20px;background:#fff;border-radius:12px;padding:0 4px;animation:popin .4s}
 </style>
-<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_park.webp) center/cover fixed no-repeat!important}</style></head>
+<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_park.webp) center/cover fixed no-repeat!important}</style><style>/*PARK3D*/
+.scene{border-radius:24px;border:4px solid #fff;box-shadow:0 10px 0 #0000001a,0 16px 34px #0000002a!important}
+.hz3{position:absolute;left:0;right:0;top:0;height:43%;background:url(art3d/park/horizon.webp) center bottom/100% auto no-repeat;z-index:1;pointer-events:none;transition:filter 1.2s}
+.ground{background:#7cc455 url(art3d/park/ground.webp) center/100% 100% no-repeat!important;z-index:1}
+.night .hz3,.night .ground{filter:brightness(.55) saturate(.8) hue-rotate(10deg)}
+.path{display:none!important}
+.slot{transform:translate(-50%,-74%)!important}
+.slot .lot{background:none!important;border:none!important;padding:0!important;opacity:1!important;font-size:0!important;width:clamp(70px,11vw,110px);position:relative}
+.slot .lot img{width:100%;display:block;opacity:.95}.slot .lot small{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);font:12px Jua;background:#fff;border-radius:8px;padding:0 6px;box-shadow:0 2px 0 #0002;white-space:nowrap}
+.slot:hover .lot img{filter:brightness(1.08)}
+.ride.r3{display:block;position:relative;width:clamp(96px,16vw,156px);font-size:0!important;filter:none;animation:none!important}
+.ride.r3 img{position:absolute;left:0;top:0;width:100%}.ride.r3 img.b{position:relative;display:block}
+.ride.r3[data-r=toilet],.ride.r3[data-r=ice],.ride.r3[data-r=snack],.ride.r3[data-r=umbrella],.ride.r3[data-r=flower]{width:clamp(80px,13vw,128px)}
+.ride.r3 .fw{top:-19%;transform-origin:50% 50%}.ride.r3.run .fw{animation:spinr 9s linear infinite}
+.ride.r3 .vs{transform-origin:50% 30.5%}.ride.r3.run .vs{animation:vsw 2.4s ease-in-out infinite}
+@keyframes vsw{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(26deg)}}
+.ride.r3 .ct{width:22%!important;left:0;top:0;transform:translate(-50%,-80%);display:none}.ride.r3.run .ct{display:block;animation:cart 3.2s linear infinite}
+@keyframes cart{0%{left:12%;top:69%}14%{left:21%;top:40%}26%{left:33%;top:36%}42%{left:44%;top:59%}54%{left:55%;top:66%}68%{left:66%;top:48%}80%{left:77%;top:47%}100%{left:88%;top:69%}}
+.ride.r3.run .bc{animation:bcar .5s ease-in-out infinite alternate}@keyframes bcar{to{transform:translate(2%,-1.5%) rotate(1.5deg)}}
+.ride.r3.run .cb{animation:cbob 1.2s ease-in-out infinite}@keyframes cbob{50%{transform:translateY(-2.5%)}}
+.ride.r3.a-sway .b{animation:none}.ride.r3[data-r=flower] .b{animation:fsw 3s ease-in-out infinite}@keyframes fsw{50%{transform:scale(1.03,0.98)}}
+.slot.broken .ride.r3{filter:grayscale(.85) brightness(.9)}
+.night .ride.r3{filter:drop-shadow(0 0 8px #ffd86b)}
+.gate{font-size:0!important;width:clamp(90px,14vw,140px);left:0!important;bottom:2%!important;z-index:4}.gate img{width:100%;display:block}.gate small{position:absolute;left:50%;bottom:8%;transform:translateX(-50%);font-size:13px!important}
+.walker{font-size:0!important;width:clamp(26px,3.6vw,38px);transform:translate(-50%,-88%)!important}.walker img{width:100%;display:block;animation:wbob .35s ease-in-out infinite alternate}@keyframes wbob{to{transform:translateY(-6%)}}
+.walker .say{font-size:20px!important;top:-30px!important}
+.ticket{z-index:5;box-shadow:0 3px 0 #0002}
+</style></head>
 <body class="g6">
 <div class="hud"><a href="index.html">🏠</a><span class="t">🎢 놀이공원 사장님</span><span class="chip" id="hDay">📅</span><span class="chip money" id="hMoney">💰</span><span class="chip" id="hRep">⭐</span><span class="goalbar" title="목표"><i id="hGoal"></i></span><span class="lvpill" id="hLv"></span><button class="ib" id="mute">🔔</button></div>
 <div id="wrap">
-  <div class="scene" id="scene"><div class="sky" id="sky"></div><div class="sun" id="sun">☀️</div><div class="ground" id="ground"></div><div class="world" id="world"></div><div class="wx" id="wx"></div><div class="daybanner" id="banner"></div></div>
+  <div class="scene" id="scene"><div class="sky" id="sky"></div><div class="hz3"></div><div class="sun" id="sun">☀️</div><div class="ground" id="ground"></div><div class="world" id="world"></div><div class="wx" id="wx"></div><div class="daybanner" id="banner"></div></div>
   <div class="panel" id="panel"></div>
 </div>
 <div class="ov hide" id="ov"><div class="box" id="box"></div></div>
@@ -304,6 +331,7 @@ const RIDE=Object.fromEntries(D.rides.map(r=>[r.id,r]));
 const WXN={sun:'☀️ 맑음',cloud:'⛅ 흐림',rain:'🌧️ 비',heat:'🔥 무더위'};
 const WXM={sun:1,cloud:.9,rain:.55,heat:.8};
 const SLOTPOS=[[13,42],[36,38],[60,40],[85,44],[24,76],[50,78],[76,80],[94,74],[6,74]];
+const RIMG=(r)=>{const u=n=>`<img class="${n[1]||''}" src="art3d/park/${n[0]}.webp" alt="">`;const m={ferris:[['ferris_b','b'],['ferris_w','fw']],viking:[['viking_b','b'],['viking_s','vs']],coaster:[['coaster','b'],['cart','ct']],bumper:[['bumper','b'],['bumper_c','bc']],carousel:[['carousel','b cb']]};return (m[r]||[[r,'b']]).map(u).join('')};
 const PEOPLE=['🧒','👧','👦','🧑','👩','👨','👵','👴','👶','🧑‍🦱','👱'];
 const F=new Set(D.feat||[]);
 const GAMEDEF={
@@ -331,10 +359,10 @@ const GAMEDEF={
   expVis(){const g=S.g;return(D.base+this.fun()*D.perFun)*WXM[g.wx]*(.6+S.rep/125)*(g.ev==='festival'?1.4:1)*(g.ad?1.3:1)*(1+.1*g.park)},
   scene(){
     const w=$('#world'),g=S.g;w.innerHTML='';
-    $('#ground').style.background='linear-gradient(#a4dc7a,#8fcf63 40%,#80c257)';
+    
     w.appendChild(h('div','path',''));
-    const gate=h('div','gate','🎪<small>입구</small>');gate.id='gate';w.appendChild(gate);
-    g.slots.forEach((s,i)=>{const[x,y]=SLOTPOS[i];const R=s.r&&RIDE[s.r];const b=h('button','slot'+(s.r?' built':'')+(s.broken?' broken':''),s.r?`<span class="ride a-${R.anim}">${R.e}</span>${s.lv>1?`<span class="lvb">Lv${s.lv}</span>`:''}`:'<span class="lot">🏗️<small>빈 땅</small></span>');
+    const gate=h('div','gate','<img src="art3d/park/gate.webp" alt=""><small>입구</small>');gate.id='gate';w.appendChild(gate);
+    g.slots.forEach((s,i)=>{const[x,y]=SLOTPOS[i];const R=s.r&&RIDE[s.r];const b=h('button','slot'+(s.r?' built':'')+(s.broken?' broken':''),s.r?`<span class="ride r3 a-${R.anim}" data-r="${s.r}">${RIMG(s.r)}</span>${s.lv>1?`<span class="lvb">Lv${s.lv}</span>`:''}`:'<span class="lot"><img src="art3d/park/lot.webp" alt=""><small>빈 땅</small></span>');
       b.style.left=x+'%';b.style.top=y+'%';b.dataset.i=i;if(s.broken)b.appendChild(h('span','smoke','💨🔧'));b.onclick=()=>this.tapSlot(i,b);w.appendChild(b)});
     (g.trash||[]).forEach((t,i)=>{const b=h('button','trash',t.e);b.style.left=t.x+'%';b.style.top=t.y+'%';b.dataset.t=i;b.onclick=e=>{e.stopPropagation();g.trash.splice(i,1);SND.pop();FX.burstOn(b,['✨','🧹'],5);FX.floatOn(b,'깨끗!','#2f9e44');this.scene();this.panel($('#panel'));save()};w.appendChild(b)});
     const tk=h('div','ticket',`🎟️ ${won(this.price())}`);tk.id='tk';w.appendChild(tk);
@@ -410,7 +438,7 @@ const GAMEDEF={
     weather(g.wx);document.querySelectorAll('.ride').forEach(r=>r.classList.add('run'));
     const w=$('#world');const rides=[...document.querySelectorAll('.slot.built:not(.broken)')];
     const shown=Math.min(vis,FAST?0:22);
-    for(let k=0;k<shown;k++){const pp=h('div','walker',pick(PEOPLE));pp.style.left='4%';pp.style.top='86%';w.appendChild(pp);
+    for(let k=0;k<shown;k++){const pp=h('div','walker',`<img src="art3d/park/g${1+Math.floor(Math.random()*5)}.webp" alt="">`);pp.style.left='4%';pp.style.top='86%';w.appendChild(pp);
       const tgt=rides.length?pick(rides):null;const isAngry=k>=served*shown/Math.max(1,vis);
       setTimeout(()=>{if(tgt){pp.style.left=tgt.style.left;pp.style.top=`calc(${tgt.style.top} + 30px)`}else{pp.style.left='30%';pp.style.top='80%'}},40+k*90);
       setTimeout(()=>{const b=h('span','say',isAngry?pick(['😡','😤','⏳']):trashN>3&&k%4===0?'🤢':pick(['😆','😍','🤩','😄','🎉']));pp.appendChild(b);if(!isAngry&&k%3===0)SND.pop()},900+k*90);
