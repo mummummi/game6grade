@@ -123,11 +123,24 @@ button{font:inherit;color:inherit;cursor:pointer}
 .petinfo{display:flex;align-items:center;gap:12px;justify-content:center;margin:6px 0;font-size:17px;text-align:left}
 @media (max-width:620px){.kennels{grid-template-columns:repeat(3,1fr)}.kennel{min-height:96px}.famrow{top:3%;max-width:96%}.fam{font-size:22px}.fam .wish{font-size:11px}}
 </style>
-<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_shelter.webp) center/cover fixed no-repeat!important}</style></head>
+<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_shelter.webp) center/cover fixed no-repeat!important}</style><style>/*SHELTER3D*/
+.scene{border-radius:24px;border:4px solid #fff;box-shadow:0 10px 0 #0000001a,0 16px 34px #0000002a!important}
+.hz3{position:absolute;left:0;right:0;top:0;height:43%;background:url(art3d/shelter/horizon.webp) center bottom/100% auto no-repeat;z-index:1;pointer-events:none;transition:filter 1.2s}
+.ground{background:#b9dc84 url(art3d/shelter/ground.webp) center/100% 100% no-repeat!important;z-index:1}
+.night .hz3,.night .ground{filter:brightness(.55) saturate(.8) hue-rotate(10deg)}
+.shelterhouse{font-size:0!important;left:15%!important;top:31%!important}.shelterhouse small{font-size:12px!important;box-shadow:0 2px 0 #0002}
+.kennel{background:url(art3d/shelter/kennel.webp) center 6px/auto 58% no-repeat,linear-gradient(#fffdf6,#f6e7c6)!important;border:3px solid #fff!important;box-shadow:0 6px 0 #c9a96e,0 10px 14px #0002!important;border-radius:18px!important}
+.kennel .pet{position:relative;margin-bottom:2px;filter:drop-shadow(0 4px 2px #0003)}
+.kennel .emptyk{background:#fff8;border-radius:10px;padding:2px 8px;margin-bottom:8px}
+.kennel.sel{outline:4px solid var(--main)!important;box-shadow:0 0 0 7px #fff,0 6px 0 #c9a96e!important}
+.fam{background:linear-gradient(#ffffff,#fff3e0)!important;border:3px solid #ffd8a8!important;box-shadow:0 5px 0 #e8b880,0 8px 12px #0002!important;border-radius:18px!important}
+.fam img.fimg{height:clamp(40px,6vw,58px);display:block}
+.staffbar{background:#ffffffcc!important;display:flex;align-items:flex-end;gap:4px;border-radius:14px;box-shadow:0 3px 0 #0002}.staffbar img{height:38px}
+</style></head>
 <body class="g6">
 <div class="hud"><a href="index.html">🏠</a><span class="t">🐾 동물 보호소</span><span class="chip" id="hDay">📅</span><span class="chip money" id="hMoney">💰</span><span class="chip" id="hRep">⭐</span><span class="goalbar" title="목표"><i id="hGoal"></i></span><span class="lvpill" id="hLv"></span><button class="ib" id="mute">🔔</button></div>
 <div id="wrap">
-  <div class="scene" id="scene"><div class="sky" id="sky"></div><div class="sun" id="sun">☀️</div><div class="ground" id="ground"></div><div class="world" id="world"></div><div class="wx" id="wx"></div><div class="daybanner" id="banner"></div></div>
+  <div class="scene" id="scene"><div class="sky" id="sky"></div><div class="hz3"></div><div class="sun" id="sun">☀️</div><div class="ground" id="ground"></div><div class="world" id="world"></div><div class="wx" id="wx"></div><div class="daybanner" id="banner"></div></div>
   <div class="panel" id="panel"></div>
 </div>
 <div class="ov hide" id="ov"><div class="box" id="box"></div></div>
@@ -338,9 +351,9 @@ const GAMEDEF={
   bar(v,c){return `<i class="sb"><u style="width:${v}%;background:${c}"></u></i>`},
   scene(){
     const w=$('#world'),g=S.g;w.innerHTML='';
-    $('#ground').style.background='linear-gradient(#f3e3c3,#ead3a8 40%,#e2c793)';
+    
     w.appendChild(h('div','shelterhouse','🏠<small>행복 보호소</small>'));
-    const deco=[];if(g.up.play)deco.push('🛝');if(g.up.feeder)deco.push('🍽️');if(g.up.vol)deco.push('🙋'.repeat(g.up.vol));if(deco.length)w.appendChild(h('div','staffbar',deco.join(' ')));
+    const deco=[];if(g.up.play)deco.push('<img src="art3d/shelter/slide.webp" alt="">');if(g.up.feeder)deco.push('<img src="art3d/shelter/bowl.webp" alt="">');if(g.up.vol)deco.push('<img src="art3d/shelter/vol.webp" alt="">'.repeat(g.up.vol));if(deco.length)w.appendChild(h('div','staffbar',deco.join('')));
     if(g.ev)w.appendChild(h('div','evflag',g.ev==='storm'?'🌧️ 태풍! 동물이 많이 왔어요':'💝 기부의 날!'));
     const k=h('div','kennels');k.style.gridTemplateColumns=`repeat(${Math.min(this.kennels(),window.innerWidth<620?3:this.kennels()>6?5:6)},1fr)`;
     for(let i=0;i<this.kennels();i++){const a=g.an[i];const d=h('button','kennel'+(a&&g.sel===a.id?' sel':''),'');d.dataset.i=i;
@@ -349,7 +362,7 @@ const GAMEDEF={
       else d.innerHTML='<span class="emptyk">빈 집</span>';
       d.onclick=()=>{if(!a)return;g.sel=a.id;SND.click();this.scene();this.panel($('#panel'))};k.appendChild(d)}
     w.appendChild(k);
-    const fr=h('div','famrow');g.fam.forEach((f,i)=>{if(f.done)return;const b=h('button','fam bob',`${f.f}<span class="wish">${WISH[f.w].t}</span>`);b.dataset.f=i;b.style.animationDelay=(-i*.5)+'s';b.onclick=()=>this.adopt(i,b);fr.appendChild(b)});
+    const fr=h('div','famrow');g.fam.forEach((f,i)=>{if(f.done)return;const b=h('button','fam bob',`${FAMS.indexOf(f.f)>=0?`<img class="fimg" src="art3d/shelter/fam${FAMS.indexOf(f.f)}.webp" alt="">`:f.f}<span class="wish">${WISH[f.w].t}</span>`);b.dataset.f=i;b.style.animationDelay=(-i*.5)+'s';b.onclick=()=>this.adopt(i,b);fr.appendChild(b)});
     w.appendChild(fr);
   },
   panel(el){
