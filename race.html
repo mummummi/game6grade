@@ -92,7 +92,15 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .pd.p1 .blk{height:110px;line-height:110px}.pd.p2 .blk{height:80px;line-height:80px;opacity:.85}.pd.p3 .blk{height:56px;line-height:56px;opacity:.7}
 
 </style>
-<style>/*WQCSS*/.wq{display:inline-block;font-size:.6em;line-height:1.4;max-width:34em;word-break:keep-all;text-align:center}.mon .wq,.bub .wq{font-size:.8em;max-width:11em}</style><style>/*GENBG*/body{background:linear-gradient(rgba(12,14,30,.55),rgba(12,14,30,.75)),url(art/bg_race.webp) center/cover fixed no-repeat!important}</style></head>
+<style>/*WQCSS*/.wq{display:inline-block;font-size:.6em;line-height:1.4;max-width:34em;word-break:keep-all;text-align:center}.mon .wq,.bub .wq{font-size:.8em;max-width:11em}</style><style>/*GENBG*/body{background:linear-gradient(rgba(12,14,30,.55),rgba(12,14,30,.75)),url(art/bg_race.webp) center/cover fixed no-repeat!important}</style><style>/*RACE3D*/
+.track{border:4px solid #fff3!important;box-shadow:0 12px 30px #0008!important}
+.rroad{box-shadow:inset 0 10px 18px #0005}
+.car .flip{transform:none!important;display:block}.car .flip img{width:clamp(66px,8.5vw,96px);display:block;filter:drop-shadow(0 6px 3px #0006)}
+.car{transform:translate(-50%,-70%)!important}.car .nm{top:34%!important;font-size:12px!important}
+.car .fire{right:96%!important;top:40%!important}
+.carpick button .flip{transform:none!important}.carpick button img{width:86px;display:block}
+.rdeco span img{height:1.9em;display:block;filter:drop-shadow(0 4px 3px #0004)}
+</style></head>
 <body class="g6">
 <div class="hud"><a href="index.html">🏠</a><span class="t">🏎️ 계산 레이싱 그랑프리</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
 <div id="app"></div>
@@ -365,7 +373,7 @@ const GAMEDEF={
     $('#app').innerHTML=`<div class="intro"><div class="big">🏁</div><h1>계산 레이싱 그랑프리</h1>
     <p>문제를 맞히면 <b>부스터</b>가 터져요! 🔥 세 개의 서킷에서 친구 차들과 겨뤄 보세요.</p>
     <div class="rules">⚡ 정답 → 부스터 가속! 연속으로 맞히면 더 빨라져요.<br>💫 오답 → 차가 빙글 돌며 잠깐 느려져요.<br>🏆 3번의 경주 점수를 더해 그랑프리 순위를 정해요. (1등 10점 · 2등 6점 · 3등 3점 · 4등 1점)<br>⌨️ 키보드 숫자 <b>1 2 3 4</b>로도 고를 수 있어요.</div>
-    <h3>내 차를 고르세요</h3><div class="carpick">${CARS.map((c,i)=>`<button data-i="${i}" class="${i===S.car?'on':''}"><span class="flip">${c}</span></button>`).join('')}</div><br>
+    <h3>내 차를 고르세요</h3><div class="carpick">${CARS.map((c,i)=>`<button data-i="${i}" class="${i===S.car?'on':''}"><span class="flip"><img src="art3d/race/car${i}.webp" alt=""></span></button>`).join('')}</div><br>
     <button class="btn" id="go">🏁 그랑프리 출발!</button></div>`;
     document.querySelectorAll('.carpick button').forEach(b=>b.onclick=()=>{S.car=+b.dataset.i;save();document.querySelectorAll('.carpick button').forEach(x=>x.classList.toggle('on',x===b))});
     $('#go').onclick=()=>{this.cup={race:0,pts:[0,0,0,0],t0:Date.now()};this.race()};
@@ -376,10 +384,10 @@ const GAMEDEF={
     $('#app').innerHTML=`<div class="rwrap"><div class="rhead"><b>${T.n}</b> · 경주 ${this.cup.race+1}/3<span class="sp"></span><span id="rpos" class="chip"></span><span id="rleft" class="chip"></span></div>
       <div class="mini">${names.map((n,i)=>`<i id="md${i}" class="${i?'':'me'}" title="${n}">${i?cars[i]:'🔴'}</i>`).join('')}<b class="fl">🏁</b></div>
       <div class="track" id="track" style="--sky:${T.sky};--gr:${T.gr};--road:${T.road}"><div class="rsky"></div><div class="rdeco" id="deco"></div><div class="rroad" id="road"><div class="fin" id="finl"></div></div>
-      ${cars.map((c,i)=>`<div class="car ${i?'':'me'}" id="car${i}" style="top:${44+i*13}%"><span class="flip">${c}</span><span class="nm">${names[i]}</span><span class="fire">🔥</span></div>`).join('')}
+      ${cars.map((c,i)=>`<div class="car ${i?'':'me'}" id="car${i}" style="top:${44+i*13}%"><span class="flip"><img src="art3d/race/car${i?((S.car||0)+i)%4:(S.car||0)}.webp" alt=""></span><span class="nm">${names[i]}</span><span class="fire">🔥</span></div>`).join('')}
       <div class="speedl" id="speedl"></div><div class="cd" id="cd"></div></div>
       <div class="qbox panel"><div class="qq" id="qq">준비!</div><div class="ch" id="ch"></div></div></div>`;
-    const deco=$('#deco');this.decos=[];for(let i=0;i<14;i++){const e=h('span','',T.deco[i%T.deco.length]);e.style.top=(i%2?4:14)+'%';e.style.fontSize=(i%3?38:54)+'px';deco.appendChild(e);this.decos.push(e)}
+    const deco=$('#deco');this.decos=[];for(let i=0;i<14;i++){const e=h('span','',`<img src="art3d/race/d${this.cup.race%3}_${i%5}.webp" alt="">`);e.style.top=(i%2?4:14)+'%';e.style.fontSize=(i%3?38:54)+'px';deco.appendChild(e);this.decos.push(e)}
     this.render();this.countdown();
     this.last=performance.now();cancelAnimationFrame(this.raf);const loop=t=>{const dt=Math.min(.05,(t-this.last)/1000)*TS;this.last=t;if(this.r.started&&!this.r.done)this.tick(dt);this.raf=requestAnimationFrame(loop)};this.raf=requestAnimationFrame(loop)},
   countdown(){let n=3;const cd=$('#cd');const step=()=>{if(n>0){cd.textContent=n;cd.className='cd show';SND.beep();n--;setTimeout(step,AUTO?20:800)}else{cd.textContent='GO!';cd.className='cd show go';SND.go();this.r.started=true;this.ask();setTimeout(()=>cd.className='cd',600)}};step()},
