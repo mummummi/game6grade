@@ -57,7 +57,14 @@ input[type=text],input[type=number]{font-family:inherit;font-size:22px;padding:8
 .shake{animation:shake .35s}@keyframes shake{25%,75%{transform:translateX(-6px)}50%{transform:translateX(6px)}}
 .fade{animation:fade .35s}@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 </style>
-<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_tteok.webp) center/cover fixed no-repeat!important}</style></head>
+<style>/*GENBG*/body{background:linear-gradient(rgba(255,255,255,.45),rgba(255,255,255,.6)),url(art/bg_tteok.webp) center/cover fixed no-repeat!important}</style><style>/*TTEOK3D*/
+.shop{background:url(art3d/tteok/street.webp) center bottom/auto 100% repeat-x,linear-gradient(#ffd8b0,#ffe9d0)!important;height:200px!important;border:4px solid #fff;box-shadow:0 8px 0 #0000001a,0 12px 24px #0002;border-radius:20px!important}
+.shop .stall{font-size:0!important;width:200px;bottom:-6px!important;z-index:2}.shop .stall img{width:100%;display:block}
+.cust{font-size:0!important;width:46px;bottom:6px!important;z-index:3}.cust img{width:100%;display:block;animation:cbob .32s ease-in-out infinite alternate}@keyframes cbob{to{transform:translateY(-6%)}}
+.item{background:linear-gradient(#fff,#fff4e8)!important;box-shadow:0 5px 0 var(--line),0 8px 14px #0001;border-radius:18px!important}
+.btn{box-shadow:0 5px 0 var(--red2),0 8px 12px #0002!important}
+.card{border-radius:22px!important;box-shadow:0 6px 0 var(--line),0 10px 24px #0001!important}
+</style></head>
 <body>
 <div class="wrap">
   <div class="top">
@@ -218,7 +225,7 @@ function simulate(){
 function sell(){
   const t=S.today;
   $('app').innerHTML=`<div class="card fade"><h2>🏪 ${S.day}일째 장사 중…</h2>
-  <div class="shop" id="shop"><div class="stall">🏪</div></div>
+  <div class="shop" id="shop"><div class="stall"><img src="art3d/tteok/stall.webp" alt=""></div></div>
   <p class="center big" id="cnt">손님 0명</p>
   <div id="res"></div></div>`;
   const shop=$('shop'),faces=['🧒','👧','👦','🧑','👩','👨','👵','👴','🧑‍🎓'];
@@ -226,7 +233,7 @@ function sell(){
   const iv=setInterval(()=>{
     if(!$('shop')||!$('cnt')){clearInterval(iv);return}
     if(i>=show){clearInterval(iv);finish();return}
-    const c=document.createElement('div');c.className='cust';c.textContent=faces[i%faces.length];c.style.left='-40px';shop.appendChild(c);
+    const c=document.createElement('div');c.className='cust';c.innerHTML=`<img src="art3d/park/g${1+(i%5)}.webp" alt="">`;c.style.left='-40px';shop.appendChild(c);
     setTimeout(()=>{c.style.left=(42+Math.random()*10)+'%'},30);setTimeout(()=>{c.style.opacity=0;setTimeout(()=>c.remove(),400)},1300);
     i++;$('cnt').textContent=`손님 ${Math.round(t.demand*i/show)}명`;tone(600+i*20,.08);
   },220);
