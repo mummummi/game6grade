@@ -46,6 +46,21 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:24px;margin
 @media(max-width:560px){.levels{gap:6px}.lv{padding:10px 4px}.lv small{display:none}}
 </style>
 <script src="hub-config.js"></script><script>window.HUB_GRADE=6;window.HUB_GAMES=[{"id": "hunt", "cat": "new", "e": "🗺️", "t": "학교 퍼즐 헌트", "f": "hunt.html"}, {"id": "robot", "cat": "new", "e": "🤖", "t": "폭주 로봇 정지 작전", "f": "robot.html"}, {"id": "g6-airport", "cat": "esc", "e": "✈️", "t": "세계 일주 공항", "f": "g6-airport.html"}, {"id": "g6-body", "cat": "esc", "e": "🫀", "t": "인체 탐험 캡슐", "f": "g6-body.html"}, {"id": "g6-bank", "cat": "esc", "e": "🏦", "t": "은행 금고 대작전", "f": "g6-bank.html"}, {"id": "g6-moon", "cat": "esc", "e": "🌒", "t": "달빛 천문대", "f": "g6-moon.html"}, {"id": "g6-invent", "cat": "esc", "e": "💡", "t": "발명가의 전기 공방", "f": "g6-invent.html"}, {"id": "defense", "cat": "arc", "e": "🏰", "t": "계산 디펜스", "f": "defense.html"}, {"id": "race", "cat": "arc", "e": "🏎️", "t": "계산 레이싱 그랑프리", "f": "race.html"}, {"id": "idle", "cat": "arc", "e": "👑", "t": "꼬마 왕국 키우기", "f": "idle.html"}, {"id": "story", "cat": "new", "e": "📖", "t": "갈림길 이야기", "f": "story.html"}, {"id": "board", "cat": "new", "e": "🎲", "t": "땅따먹기 대모험", "f": "landgame.html"}, {"id": "code", "cat": "new", "e": "🤖", "t": "코딩 로봇 탐험", "f": "code.html"}, {"id": "tteok", "cat": "sim", "e": "🍢", "t": "떡볶이 가게 사장님", "f": "tteok.html"}, {"id": "farm", "cat": "sim", "e": "🌱", "t": "우리 반 꼬마 농장", "f": "farm.html"}, {"id": "park", "cat": "sim", "e": "🎢", "t": "놀이공원 사장님", "f": "park.html"}, {"id": "shelter", "cat": "sim", "e": "🐾", "t": "동물 보호소", "f": "shelter.html"}, {"id": "island", "cat": "sim", "e": "🏝️", "t": "무인도에서 살아남기", "f": "island.html"}, {"id": "space", "cat": "esc", "e": "🚀", "t": "우주정거장 탈출", "f": "space.html"}, {"id": "museum", "cat": "esc", "e": "🏛️", "t": "한밤의 박물관 탈출", "f": "museum.html"}, {"id": "pirate", "cat": "esc", "e": "🏴‍☠️", "t": "해적선의 보물", "f": "pirate.html"}, {"id": "wizard", "cat": "esc", "e": "🧙", "t": "마법사의 탑", "f": "wizard.html"}, {"id": "time", "cat": "esc", "e": "🕰️", "t": "시간 여행 연구소", "f": "time.html"}, {"id": "timecapsule-1", "cat": "esc", "e": "📦", "t": "1일차 · 단서를 쫓아라", "f": "timecapsule-1.html"}, {"id": "timecapsule-2", "cat": "esc", "e": "🕵️", "t": "2일차 · 용의자는 셋", "f": "timecapsule-2.html"}, {"id": "timecapsule-3", "cat": "esc", "e": "🗝️", "t": "3일차 · X의 정체", "f": "timecapsule-3.html"}];</script><script src="hub.js"></script>
+
+<style>/*QUEST*/
+.qz{max-width:1100px;margin:6px auto 22px;background:linear-gradient(135deg,#2b1f6a,#432a8a 55%,#6a2f7a);border:3px solid #ffd54f88;border-radius:26px;padding:16px 16px 18px;box-shadow:0 10px 0 #0005;position:relative;overflow:hidden}
+.qz:before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 90% 0,#ffd54f33,#0000 45%),radial-gradient(circle at 0 100%,#7af0ff22,#0000 40%);pointer-events:none}
+.qz h2{margin:0 0 4px;font-size:clamp(22px,3.6vw,30px);color:#ffe066;text-shadow:0 3px 0 #a06a00}.qz .qs{opacity:.85;font-size:15px;margin-bottom:12px}
+.qz .qg{display:grid;grid-template-columns:1.25fr repeat(4,1fr);gap:10px;position:relative}
+.qz a{display:flex;flex-direction:column;align-items:center;text-decoration:none;color:#fff;background:#ffffff14;border:2px solid #ffffff2e;border-radius:20px;padding:10px 8px 12px;transition:transform .15s,background .15s;text-align:center}
+.qz a:hover{transform:translateY(-5px) rotate(-.5deg);background:#ffffff24}
+.qz a img{width:78%;max-width:150px;aspect-ratio:1;object-fit:contain;filter:drop-shadow(0 8px 6px #0007)}
+.qz a b{font-size:clamp(16px,2.2vw,20px);margin-top:4px}.qz a small{opacity:.8;font-size:13px;line-height:1.35;margin-top:3px}
+.qz a.me{background:linear-gradient(#ffd75e,#f0a91d);color:#4a2c00;border-color:#fff6}
+.qz .av{position:relative;width:78%;max-width:160px;aspect-ratio:1}.qz .av img{position:absolute;inset:0;width:100%;height:100%;filter:none}
+.qz .cn{display:inline-block;background:#fff8;border-radius:999px;padding:1px 10px;margin-top:4px;font-size:15px}
+@media(max-width:760px){.qz .qg{grid-template-columns:1fr 1fr}.qz a.me{grid-column:1/-1;flex-direction:row;gap:10px;text-align:left}.qz a.me .av{width:90px}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -53,6 +68,15 @@ h2{font-family:'Black Han Sans',sans-serif;font-weight:400;font-size:24px;margin
   <h1>🎮 6학년 게임 교실</h1>
   <p class="sub">학기말 종합 게임 · 난이도를 고르고 게임을 시작하세요 · 진행 상황은 이 기기에 자동 저장돼요</p>
   <div id="hubcard"></div>
+<div class="qz" id="questzone"><h2>🏆 학년말 종합 모험 · 코인 게임</h2><div class="qs">모든 과목 문제를 풀며 🪙코인을 모아요! 다른 게임을 깨도 코인이 들어와요. 코인으로 🎰장비 뽑기를 하고, 💖학급 상점 물건도 살 수 있어요.</div>
+<div class="qg">
+<a class="me" href="quest/mychar.html"><span class="av" id="qzav"></span><span><b>🎰 내 캐릭터 · 뽑기</b><br><small>모자·옷·무기·신발·날개 뽑기! 꾸민 모습이 친구들에게도 보여요</small><br><span class="cn" id="qzcoin">🪙 0</span></span></a>
+<a href="quest/battle.html"><img src="quest/art/battle/dragon.webp" alt=""><b>⚔️ 지식 몬스터 배틀</b><small>5개 섬 모험 · 스킬 · 보스 · 무한의 탑</small></a>
+<a href="quest/runner.html"><img src="quest/art/park/b1.webp" alt=""><b>🏃 지식 런너</b><small>정답 문으로 달려라! 끝없는 달리기</small></a>
+<a href="quest/merge.html"><img src="quest/art/idle/c4.webp" alt=""><b>🧱 지식 머지</b><small>맞히고 합쳐서 성을 키워요</small></a>
+<a href="quest/tower.html"><img src="quest/art/e3d/1f680.webp" alt=""><b>🚀 점프 타워</b><small>? 발판 문제를 풀고 하늘 끝까지</small></a>
+</div></div>
+
   <div class="levels" id="levels"></div>
   <div class="prog"><b id="pt">완료 0 / 0</b><div class="bar"><i id="pb" style="width:0"></i></div><span id="pm" style="color:#f2c14e"></span></div>
   <div id="list"></div>
@@ -95,5 +119,7 @@ window.addEventListener('pageshow',render);window.addEventListener('focus',rende
 render();
 try{HUB.homeCard(document.getElementById('hubcard'))}catch(e){}
 </script>
+
+<script>/*QUESTJS*/(function(){try{var d=JSON.parse(localStorage.getItem('av-data')||'null')||{coins:200,look:{hd:'hd0',o:'o0',s:'s0'}};document.getElementById('qzcoin').textContent='🪙 '+(+d.coins||0).toLocaleString();var e=document.getElementById('qzav');if(e&&window.HUB&&HUB.look3d)e.innerHTML=HUB.look3d(d.look||{hd:'hd0',o:'o0',s:'s0'})}catch(x){}})();</script>
 </body>
 </html>

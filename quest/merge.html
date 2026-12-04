@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<script>window.NG_GRADE=6;window.HUB_AVBASE='';</script><script>(function(){var P='g6-',S=Storage.prototype,G=S.getItem,T=S.setItem,R=S.removeItem;S.getItem=function(k){return G.call(this,P+k)};S.setItem=function(k,v){return T.call(this,P+k,v)};S.removeItem=function(k){return R.call(this,P+k)}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지식 머지 왕국</title>
+<style>
+body{margin:0;background:radial-gradient(circle at 50% 0,#3a3f8a,#141633 70%);color:#fff;font-family:Jua,sans-serif;min-height:100vh}
+.wrap{max-width:1000px;margin:0 auto;padding:10px;display:grid;grid-template-columns:1fr 340px;gap:14px}
+@media(max-width:820px){.wrap{grid-template-columns:1fr}}
+.top{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}.pill{background:#ffffff14;border:2px solid #ffffff2a;border-radius:999px;padding:4px 12px;font-size:17px}
+.board{display:grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);gap:7px;padding:12px;border-radius:26px;background:linear-gradient(#5aa84acc,#3f8a3acc),#7cc85a url(art/idle/land.webp) center/cover;box-shadow:0 10px 0 #0006,inset 0 0 0 4px #fff4;aspect-ratio:1}
+.cell{position:relative;min-height:0;border-radius:16px;background:#ffffff2e;border:3px dashed #ffffff55;display:flex;align-items:flex-end;justify-content:center;touch-action:none}
+.cell.sel{background:#ffd75e66;border:3px solid #ffd75e}
+.cell.hint{animation:hint 1s ease-in-out infinite}@keyframes hint{50%{background:#ffffff66}}
+.cell img{position:absolute;left:-8%;bottom:-6%;width:116%;pointer-events:none;filter:drop-shadow(0 6px 4px #0005)}
+.cell .t{position:absolute;top:3px;left:5px;font-size:12px;background:#000a;border-radius:99px;padding:0 6px}
+.pop{animation:pop .4s cubic-bezier(.3,1.7,.6,1)}@keyframes pop{from{transform:scale(.2)}}
+.side .panel{background:linear-gradient(#2f3678,#20255a);border:3px solid #ffffff2a;border-radius:24px;padding:14px;box-shadow:0 8px 0 #0006;margin-bottom:12px}
+.chain{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;align-items:end}.chain div{text-align:center;font-size:11px}.chain img{width:100%}.chain .no img{filter:brightness(0) opacity(.35)}
+.chain div.cur{background:#ffd75e33;border-radius:10px}
+.qa{color:#23204a;background:linear-gradient(#fff,#eef0ff);border-radius:20px;padding:12px;text-align:center;border:4px solid #fff}
+.qa .s{display:inline-block;background:#7048e8;color:#fff;border-radius:999px;padding:2px 12px;font-size:14px}.qa .q{font-size:clamp(18px,2.6vw,24px);margin:8px 0;word-break:keep-all}
+.qa .ch{display:grid;grid-template-columns:1fr 1fr;gap:8px}.qa button{font-family:Jua;font-size:18px;padding:11px 6px;border-radius:16px;border:3px solid #c9c4f0;background:linear-gradient(#fff,#f3f1ff);box-shadow:0 5px 0 #c9c4f0;color:#23204a;cursor:pointer;word-break:keep-all}
+.qa button.ok{background:linear-gradient(#5ee89a,#2fbf6c);color:#fff;border-color:#a8ffc8}.qa button.no{background:linear-gradient(#ff8a9a,#e8485e);color:#fff;border-color:#ffc0c8}
+.msg{min-height:26px;text-align:center;margin-top:8px;font-size:17px}
+.fly{position:fixed;z-index:40;pointer-events:none;font-size:30px;animation:fly .9s forwards}@keyframes fly{to{transform:translateY(-70px);opacity:0}}
+.ov{position:fixed;inset:0;z-index:30;background:#0a0c22cc;display:flex;align-items:center;justify-content:center;padding:14px}
+.box{background:linear-gradient(#2f3678,#20255a);border:4px solid #ffffff33;border-radius:28px;padding:22px;max-width:600px;width:100%;text-align:center}
+.box h1{margin:4px 0;font-size:38px;color:#ffd75e}.box p{font-family:'Gowun Dodum';line-height:1.6}
+</style></head><body>
+<div class="wrap"><div>
+ <div class="top"><span class="pill" id="pc"></span><span class="pill" id="pm"></span><span class="pill" id="pb"></span></div>
+ <div class="board" id="bd"></div>
+</div><div class="side">
+ <div class="panel"><b>🏗️ 합치기 사슬</b> <small style="opacity:.7">같은 건물 2개 → 다음 건물!</small><div class="chain" id="chain"></div></div>
+ <div class="panel"><b>📜 문제를 맞히면 새 건물!</b> <small style="opacity:.7">3연속 정답이면 한 단계 높은 건물</small><div class="qa" id="qa" style="margin-top:8px"></div><div class="msg" id="msg"></div></div>
+</div></div>
+<div class="ov" id="ov"></div>
+<script src="qb_math.js"></script><script src="qb_ko.js"></script><script src="qb_facts.js"></script><script src="qb_etc.js"></script><script src="qbank.js"></script><script src="avatar.js"></script><script src="common.js"></script>
+<script>
+NG.gradeBar('🏰 지식 머지 왕국');
+const TIERS=[['art/idle/b0.webp','밀밭'],['art/idle/b1.webp','닭장'],['art/idle/b2.webp','목장'],['art/idle/b3.webp','시장'],['art/idle/b4.webp','대장간'],['art/idle/b5.webp','마법탑'],['art/idle/c4.webp','왕의 성']];
+const KEY='ng-merge-'+NG.G;let S=JSON.parse(localStorage.getItem(KEY)||'null')||{g:Array(25).fill(-1),best:-1,merges:0,ok:0,combo:0};
+const save=()=>localStorage.setItem(KEY,JSON.stringify(S));
+let sel=-1;
+function draw(pop){const bd=document.getElementById('bd');bd.innerHTML='';S.g.forEach((t,i)=>{const c=document.createElement('div');c.className='cell'+(i===sel?' sel':'');c.dataset.i=i;
+  if(t>=0){c.innerHTML=`<img class="${pop===i?'pop':''}" src="${TIERS[t][0]}" alt=""><span class="t">${t+1}</span>`}bd.appendChild(c)});
+  if(sel>=0)S.g.forEach((t,i)=>{if(i!==sel&&t===S.g[sel])bd.children[i].classList.add('hint')});
+  document.getElementById('chain').innerHTML=TIERS.map((t,i)=>`<div class="${i<=S.best?'':'no'} ${i===S.best?'cur':''}"><img src="${t[0]}"><br>${t[1]}</div>`).join('');
+  document.getElementById('pc').textContent='🏆 최고 '+(S.best>=0?TIERS[S.best][1]:'-');document.getElementById('pm').textContent='🔁 합치기 '+S.merges;document.getElementById('pb').textContent='⭕ 정답 '+S.ok+(S.combo>1?` 🔥${S.combo}`:'')}
+function fly(i,t){const r=document.getElementById('bd').children[i].getBoundingClientRect();const d=document.createElement('div');d.className='fly';d.textContent=t;d.style.left=r.left+r.width/2-15+'px';d.style.top=r.top+'px';document.body.appendChild(d);setTimeout(()=>d.remove(),900)}
+function tap(i){const t=S.g[i];
+  if(sel<0){if(t>=0){sel=i;NG.SND.pop();draw()}return}
+  if(i===sel){sel=-1;draw();return}
+  if(t===S.g[sel]&&t<TIERS.length-1){S.g[i]=t+1;S.g[sel]=-1;sel=-1;S.merges++;if(t+1>S.best){S.best=t+1;setTimeout(()=>fly(i,'✨ 새 건물!'),50)}NG.SND.coin();save();draw(i);if(t+1===TIERS.length-1)setTimeout(win,600);return}
+  if(t<0){S.g[i]=S.g[sel];S.g[sel]=-1;sel=-1;save();draw(i);return}
+  sel=i;draw()}
+// 드래그
+let dragFrom=-1;document.getElementById('bd').addEventListener('pointerdown',e=>{const c=e.target.closest('.cell');if(!c)return;dragFrom=+c.dataset.i});
+document.getElementById('bd').addEventListener('pointerup',e=>{const el=document.elementFromPoint(e.clientX,e.clientY);const c=el&&el.closest('.cell');if(!c){dragFrom=-1;return}const to=+c.dataset.i;
+  if(dragFrom>=0&&to!==dragFrom&&S.g[dragFrom]>=0){sel=dragFrom;tap(to)}else tap(to);dragFrom=-1});
+function add(t,n){let placed=0;for(let k=0;k<n;k++){const e=S.g.map((v,i)=>v<0?i:-1).filter(i=>i>=0);if(!e.length)break;const i=e[Math.floor(Math.random()*e.length)];S.g[i]=t;placed++;setTimeout(()=>{draw(i)},k*120)}save();return placed}
+function ask(){const q=NG.next();const n=NG.G<=2?3:4;const ch=n<4?[q.a,...q.ch.filter(x=>x!==q.a).slice(0,2)].sort(()=>Math.random()-.5):q.ch;const qa=document.getElementById('qa');
+  qa.innerHTML=`<span class="s">${QB.SUBJ_EMOJI[q.s]||''} ${q.s}</span><div class="q">${q.q}</div><div class="ch">${ch.map(c=>`<button>${c}</button>`).join('')}</div>`;NG.say(q.q);
+  qa.querySelectorAll('button').forEach(b=>b.onclick=()=>{const ok=b.textContent===q.a;NG.rec(q.s,ok);qa.querySelectorAll('button').forEach(x=>{x.disabled=true;if(x.textContent===q.a)x.classList.add('ok')});const m=document.getElementById('msg');
+    if(ok){S.ok++;S.combo++;NG.SND.good();if(S.ok%5===0)AV.add(10,'정답 5개');const tier=S.combo%3===0?1:0;const p=add(tier,2);m.textContent=p?(tier?'🔥 3연속! '+TIERS[1][1]+' 2개를 받았어요!':'⭕ 정답! '+TIERS[0][1]+' 2개를 받았어요!'):'⚠️ 빈칸이 없어요! 먼저 합쳐 주세요.'}
+    else{S.combo=0;b.classList.add('no');NG.SND.bad();m.textContent='❌ 정답은 “'+q.a+'”'}
+    save();draw();setTimeout(ask,ok?500:1400)})}
+function win(){NG.SND.win();AV.add(100,'왕의 성 완성');const o=document.getElementById('ov');o.innerHTML=`<div class="box"><img src="art/idle/c4.webp" style="width:60%"><h1>👑 왕의 성 완성!</h1><p>합치기 ${S.merges}번 · 정답 ${S.ok}개</p>${NG.report()}<button class="ng-btn" id="again">새 왕국 시작</button> <button class="ng-btn blue" id="keep">계속 꾸미기</button></div>`;o.style.display='flex';
+  document.getElementById('again').onclick=()=>{S={g:Array(25).fill(-1),best:-1,merges:0,ok:0,combo:0};save();o.style.display='none';draw()};document.getElementById('keep').onclick=()=>o.style.display='none'}
+function intro(){const o=document.getElementById('ov');o.innerHTML=`<div class="box"><h1>🏰 지식 머지 왕국</h1><p>문제를 맞히면 <b>밀밭</b>이 생겨요. 같은 건물 두 개를 <b>눌러서(또는 끌어서) 합치면</b> 더 좋은 건물이 돼요!<br>밀밭 → 닭장 → 목장 → 시장 → 대장간 → 마법탑 → <b>왕의 성</b>을 만들면 성공!</p><button class="ng-btn" id="go">시작하기</button></div>`;o.style.display='flex';document.getElementById('go').onclick=()=>o.style.display='none'}
+draw();ask();intro();
+</script></body></html>

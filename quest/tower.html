@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<script>window.NG_GRADE=6;window.HUB_AVBASE='';</script><script>(function(){var P='g6-',S=Storage.prototype,G=S.getItem,T=S.setItem,R=S.removeItem;S.getItem=function(k){return G.call(this,P+k)};S.setItem=function(k,v){return T.call(this,P+k,v)};S.removeItem=function(k){return R.call(this,P+k)}})();</script><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지식 점프 타워</title>
+<style>
+body{margin:0;background:#0d1030;color:#fff;font-family:Jua,sans-serif;overflow:hidden;user-select:none}
+#wrap{position:relative;height:calc(100vh - 54px);max-width:560px;margin:0 auto}
+canvas{display:block;width:100%;height:100%;border-radius:0 0 20px 20px}
+.hud{position:absolute;top:10px;left:10px;right:10px;display:flex;gap:8px;pointer-events:none}.pill{background:#0009;border:2px solid #fff3;border-radius:999px;padding:4px 12px;font-size:19px}
+.ov{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#0a0c22cc;z-index:20;padding:14px}
+.box{background:linear-gradient(#2f3678,#20255a);border:4px solid #ffffff33;border-radius:28px;padding:20px;width:100%;text-align:center}
+.box h1{margin:4px 0;font-size:36px;color:#ffd75e}.box p{font-family:'Gowun Dodum';line-height:1.6}
+.ctl{position:absolute;bottom:12px;left:0;right:0;display:flex;justify-content:space-between;padding:0 12px;pointer-events:none}.ctl button{pointer-events:auto;width:80px;height:80px;border-radius:50%;border:none;background:#ffffff2a;color:#fff;font-size:34px}
+</style></head><body>
+<div id="wrap"><canvas id="cv"></canvas><div class="hud"><span class="pill" id="h"></span><span class="pill" id="c"></span><span style="flex:1"></span><span class="pill" id="b"></span></div>
+<div class="ctl"><button id="bl">◀</button><button id="br">▶</button></div><div class="ov" id="ov"></div></div>
+<script src="qb_math.js"></script><script src="qb_ko.js"></script><script src="qb_facts.js"></script><script src="qb_etc.js"></script><script src="qbank.js"></script><script src="avatar.js"></script><script src="common.js"></script>
+<script>
+NG.gradeBar('🚀 지식 점프 타워');
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');cx.imageSmoothingQuality='high';let W,H;function fit(){const r=cv.getBoundingClientRect();W=cv.width=r.width*devicePixelRatio;H=cv.height=r.height*devicePixelRatio;cx.imageSmoothingQuality='high'}addEventListener('resize',fit);fit();
+const im=s=>{const i=new Image();i.src=s;return i};const CH=AV.canvas('f'),COIN=im('art/e3d/1fa99.webp'),ROCK=im('art/e3d/1f680.webp'),CLOUD=[im('art/e3d/1f388.webp')];
+const BEST='ng-tower-best-'+NG.G;let S=null,keys={},paused=false;
+function newGame(){S={x:.5,y:0,vy:0,vx:0,cam:0,plats:[],coins:0,top:0,boost:0,over:false,t:0,lastQ:0};let y=0;for(let i=0;i<30;i++){addPlat(y);y+=.11}S.plats[0].x=.5;S.plats[0].w=.5;S.plats[0].coin=false}
+function addPlat(y){const q=y>0.8&&Math.random()<.13&&(y-(S.lastQ||0))>0.9;if(q)S.lastQ=y;const move=y>3&&Math.random()<.2;S.plats.push({x:.12+Math.random()*.76,y,q,move,ph:Math.random()*6,coin:!q&&Math.random()<.25,w:Math.max(.16,.24-y*.004)})}
+function step(dt){if(paused||S.over)return;S.t+=dt;
+  const ax=(keys.l?-1:0)+(keys.r?1:0);S.vx+=(ax*2.4-S.vx*3)*dt;S.x+=S.vx*dt;if(S.x<0)S.x+=1;if(S.x>1)S.x-=1;
+  if(S.boost>0){S.boost-=dt;S.vy=2.2}else S.vy-=3.2*dt;S.y+=S.vy*dt;
+  for(const p of S.plats){if(p.move)p.x=.5+.36*Math.sin(S.t*1.2+p.ph);
+    if(S.vy<0&&!p.gone&&Math.abs(S.x-p.x)<p.w/2+.03&&S.y<=p.y+.01&&S.y>=p.y-.05){S.y=p.y;S.vy=1.75;NG.SND.pop();
+      if(p.coin){p.coin=false;S.coins++;NG.SND.coin()}
+      if(p.q){p.q=false;quiz(p)}}}
+  S.top=Math.max(S.top,S.y);S.cam+=(Math.max(S.cam,S.y-.35)-S.cam)*Math.min(1,dt*6);
+  while(S.plats.length&&S.plats[0].y<S.cam-.4)S.plats.shift();let last=S.plats[S.plats.length-1].y;while(last<S.cam+1.4){last+=.1+Math.random()*.05+Math.min(.06,S.top*.003);addPlat(last)}
+  if(S.y<S.cam-.45)end()}
+function quiz(p){paused=true;NG.ask({n:NG.G<=2?3:4,time:NG.G<=2?20:14},ok=>{paused=false;if(ok){S.boost=1.3;S.coins+=5}else{p.gone=true;S.vy=.6}})}
+const sy=y=>H-(y-S.cam)*H/1.25-H*.08;
+function draw(){const h=S.cam;const t=Math.min(1,h/25);const top=`hsl(${210-t*40},${70-t*20}%,${55-t*40}%)`,bot=`hsl(${200-t*60},${80-t*30}%,${85-t*55}%)`;const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,top);g.addColorStop(1,bot);cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  if(h>12){cx.fillStyle='#fff';for(let i=0;i<40;i++){const x=(i*137%100)/100*W,y=((i*71+h*30)%100)/100*H;cx.globalAlpha=Math.min(1,(h-12)/10)*.8;cx.fillRect(x,y,2*devicePixelRatio,2*devicePixelRatio)}cx.globalAlpha=1}
+  for(let i=0;i<6;i++){const y=((i*0.55-h*0.3)%3.3+3.3)%3.3;const yy=H-y/3.3*H;cx.fillStyle='#ffffff55';cx.beginPath();const x=(i*0.37%1)*W;cx.ellipse(x,yy,W*.12,W*.04,0,0,7);cx.ellipse(x+W*.07,yy-W*.02,W*.08,W*.04,0,0,7);cx.fill()}
+  for(const p of S.plats){if(p.gone)continue;const x=p.x*W,y=sy(p.y),w=p.w*W,hh=W*.035;
+    const c=p.q?['#ffd75e','#e8a020']:p.move?['#8fd3ff','#4a9ad8']:['#8ee07a','#4caf50'];
+    cx.fillStyle='#0003';cx.beginPath();cx.roundRect(x-w/2+4,y+6,w,hh,hh/2);cx.fill();
+    cx.fillStyle=c[1];cx.beginPath();cx.roundRect(x-w/2,y+hh*.35,w,hh,hh/2);cx.fill();cx.fillStyle=c[0];cx.beginPath();cx.roundRect(x-w/2,y,w,hh,hh/2);cx.fill();
+    if(p.q){cx.fillStyle='#7048e8';cx.font=`${hh*1.5}px Jua`;cx.textAlign='center';cx.fillText('?',x,y-hh*.2)}
+    if(p.coin&&COIN.complete){const s=W*.07;cx.drawImage(COIN,x-s/2,y-s*1.1+Math.sin(S.t*5+p.ph)*4,s,s)}}
+  const s=W*.16,x=S.x*W,y=sy(S.y);cx.fillStyle='#0003';
+  if(S.boost>0&&ROCK.complete){cx.save();cx.translate(x,y-s*.2);cx.rotate(-Math.PI/4);cx.drawImage(ROCK,-s*.5,-s*.2,s,s);cx.restore()}
+  cx.drawImage(CH,x-s/2,y-s*.95,s,s);
+  document.getElementById('h').textContent='📏 '+Math.floor(S.top*10)+'m';document.getElementById('c').textContent='🪙 '+S.coins;document.getElementById('b').textContent='🏆 '+(localStorage.getItem(BEST)||0)+'m'}
+let last=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(.04,(t-last)/1000||0);last=t;if(!S)return;step(dt);draw()}
+function end(){S.over=true;const m=Math.floor(S.top*10),b=+(localStorage.getItem(BEST)||0);const earn=Math.round((S.coins+m/10)*(1+AV.stats().luck/50));AV.add(earn,'점프 타워');if(m>b)localStorage.setItem(BEST,m);NG.SND.win();
+  ov(`<h1>${m>b?'🏆 신기록!':'🪂 떨어졌어요!'}</h1><p>올라간 높이 <b>${m}m</b> · 동전 <b>${S.coins}</b> → 🪙 <b>${earn}</b> 코인!</p>${NG.report()}<button class="ng-btn" id="again">다시 점프</button>`);document.getElementById('again').onclick=start}
+function ov(h){const o=document.getElementById('ov');o.innerHTML=`<div class="box">${h}</div>`;o.style.display='flex'}
+function start(){document.getElementById('ov').style.display='none';newGame()}
+ov(`<h1>🚀 지식 점프 타워</h1><p>◀ ▶ 키(또는 버튼)로 움직여 발판을 밟고 하늘 끝까지 올라가요!<br><b style="color:#ffd75e">노란 ? 발판</b>을 밟으면 문제가 나와요. 맞히면 🚀 로켓, 틀리면 발판이 무너져요!</p><button class="ng-btn" id="go">점프 시작!</button>`);document.getElementById('go').onclick=start;
+addEventListener('keydown',e=>{if(e.key==='ArrowLeft')keys.l=1;if(e.key==='ArrowRight')keys.r=1});addEventListener('keyup',e=>{if(e.key==='ArrowLeft')keys.l=0;if(e.key==='ArrowRight')keys.r=0});
+const hold=(id,k)=>{const b=document.getElementById(id);b.onpointerdown=()=>keys[k]=1;b.onpointerup=b.onpointerleave=()=>keys[k]=0};hold('bl','l');hold('br','r');
+newGame();S.over=true;requestAnimationFrame(loop);
+</script></body></html>

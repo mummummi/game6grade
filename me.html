@@ -67,7 +67,7 @@ H.injectCSS();
 function setup(edit){const p=H.profile()||{av:0};let av=p.av||0;
   $('#app').innerHTML=`<div class="panel center" style="max-width:640px;margin:20px auto"><h2>${edit?'✏️ 캐릭터 고치기':'✨ 나만의 캐릭터 만들기'}</h2><p class="muted">게임을 끝까지 깰 때마다 경험치(XP)가 쌓여서 레벨이 올라가요!</p>
   <div id="pv" style="margin:16px 0"></div>
-  <div class="grid" style="grid-template-columns:repeat(8,1fr);gap:6px" id="avs">${H.AVATARS.map((a,i)=>`<button class="avb${i===av?' on':''}" data-i="${i}">${a}</button>`).join('')}</div>
+  <a href="quest/mychar.html" style="display:block;text-align:center;margin:6px 0 10px;padding:10px;border-radius:14px;background:linear-gradient(#ffd75e,#f0a91d);color:#4a2c00;text-decoration:none;font-family:Jua,sans-serif;font-size:18px">🎰 3D 캐릭터 꾸미기 · 뽑기 (꾸미면 이 그림 대신 3D 캐릭터가 보여요)</a><div class="grid" style="grid-template-columns:repeat(8,1fr);gap:6px" id="avs">${H.AVATARS.map((a,i)=>`<button class="avb${i===av?' on':''}" data-i="${i}">${a}</button>`).join('')}</div>
   <div class="row" style="margin-top:12px"><div style="flex:2"><label>이름 (별명도 좋아요)</label><input id="nm" maxlength="10" value="${E(p.name||'')}" placeholder="예: 김하늘"></div><div style="flex:1"><label>번호</label><input id="nu" type="number" min="1" max="40" value="${p.num||''}" placeholder="예: 7"></div></div>
   ${H.classList().length>1?`<label>우리 반</label><select id="cl"><option value="">— 반을 골라 주세요 —</option>${H.classList().map(c=>`<option ${c===(p.cls||H.getCfg().cls)?'selected':''}>${E(c)}</option>`).join('')}</select>`:''}
   <p class="muted" style="font-size:14px">번호는 선생님 화면에서 나를 찾을 때 써요. 꼭 내 번호를 적어 주세요!</p>
