@@ -65,7 +65,7 @@ body{font-size:20px}.wrap{max-width:1500px}
 <script src="hub.js"></script>
 </head>
 <body>
-<div class="top"><a href="index.html">🏠 게임 교실</a><span class="t">👩‍🏫 선생님 전자칠판</span><span class="sp"></span></div>
+<div class="top"><a href="index.html">🏠 방탈출 모음집</a><span class="t">👩‍🏫 선생님 전자칠판</span><span class="sp"></span></div>
 <div class="wrap" id="app"></div>
 <script>
 const $=s=>document.querySelector(s);const H=HUB;const E=H.esc;
@@ -85,7 +85,7 @@ function qrSvg(text,px){const q=new QRLIB.QRCode(-1,QRLIB.ECL.M);q.addData(text)
 const SITE=()=>location.href.replace(/board\.html.*$/,'');
 const JOINURL=()=>H.classLink(SITE(),H.getCfg().cls);
 function joinScreen(){const c=H.getCfg().cls;if(!c){toast('먼저 학급에 들어가 주세요');return}const u=JOINURL();
-  const m=modal(`<div class="center"><h2 style="font-size:34px;margin:4px 0">📲 우리 반 입장</h2><div style="display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0">${qrSvg(u,320)}<div style="text-align:left"><div class="muted" style="font-size:20px">학급 코드</div><div style="font-family:Jua;font-size:64px;letter-spacing:4px;color:#ffd54f;line-height:1.1">${E(c)}</div><ol style="font-size:20px;line-height:1.7;margin:12px 0 0;padding-left:22px"><li>기기 카메라로 QR을 찍어요</li><li>또는 ${window.HUB_GRADE}학년 게임 교실 첫 화면에<br>학급 코드를 넣어요</li><li>캐릭터를 만들고 <b>내 번호</b>를 꼭 적어요</li></ol></div></div><input readonly value="${E(u)}" style="font-size:15px;text-align:center"><div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost sm" id="jcp">🔗 링크 복사</button></div></div>`);
+  const m=modal(`<div class="center"><h2 style="font-size:34px;margin:4px 0">📲 우리 반 입장</h2><div style="display:flex;gap:28px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0">${qrSvg(u,320)}<div style="text-align:left"><div class="muted" style="font-size:20px">학급 코드</div><div style="font-family:Jua;font-size:64px;letter-spacing:4px;color:#ffd54f;line-height:1.1">${E(c)}</div><ol style="font-size:20px;line-height:1.7;margin:12px 0 0;padding-left:22px"><li>기기 카메라로 QR을 찍어요</li><li>또는 ${window.HUB_GRADE}학년 방탈출 모음집 첫 화면에<br>학급 코드를 넣어요</li><li>캐릭터를 만들고 <b>내 번호</b>를 꼭 적어요</li></ol></div></div><input readonly value="${E(u)}" style="font-size:15px;text-align:center"><div class="row" style="justify-content:center;margin-top:8px"><button class="btn ghost sm" id="jcp">🔗 링크 복사</button></div></div>`);
   m.querySelector('.panel').style.maxWidth='900px';m.querySelector('#jcp').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(u);toast('링크를 복사했어요')}}
 const pinHash=p=>H.chk('pin:'+p)+String(p).length;
 let SYNC=null,TAB='home',SORT='num',LASTQ=null;

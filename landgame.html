@@ -79,7 +79,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .chip{box-shadow:0 3px 0 #0003}
 </style></head>
 <body class="g6">
-<div class="hud"><a href="index.html">🏠</a><span class="t">🎲 땅따먹기 대모험</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
+<div class="hud"><a href="/weekly/play/?g=board">🏠</a><span class="t">🎲 땅따먹기 대모험</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
 <div id="app"></div>
 <div id="err"><div class="panel"><h2>앗, 문제가 생겼어요 😢</h2><p>게임이 업데이트되었거나 저장 정보가 꼬였을 수 있어요.</p><button class="btn" id="errReset">처음부터 다시 하기</button></div></div>
 <script>
@@ -389,7 +389,7 @@ const GAMEDEF={
     const file=location.pathname.split('/').pop();
     $('#app').innerHTML=`<div class="intro popin"><div class="big">${['🥇','🥈','🥉'][rank-1]}</div><h1>${rank===1?'우승! 땅따먹기 왕!':rank+'등으로 끝났어요!'}</h1>
     <table class="rt">${sc.map((x,i)=>`<tr class="${x.k?'':'me'}"><td>${i+1}등</td><td>${x.p.e} ${x.p.n}</td><td>💰 ${x.p.c}</td><td>🏠 ${TILES.filter(t=>t.own===x.k).length}</td><td><b>총 ${x.w}</b></td></tr>`).join('')}</table>
-    <p class="muted">총 재산 = 남은 돈 + 땅값 + 건물값</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">🔁 한 판 더</button>${LV!=='hard'?`<a class="btn ghost" style="text-decoration:none" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 →</a>`:''}<a class="btn ghost" style="text-decoration:none" href="index.html">🏠 게임 교실</a></div></div>`;
+    <p class="muted">총 재산 = 남은 돈 + 땅값 + 건물값</p><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">🔁 한 판 더</button>${LV!=='hard'?`<a class="btn ghost" style="text-decoration:none" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 →</a>`:''}<a class="btn ghost" style="text-decoration:none" href="/weekly/play/?g=board">🏠 처음으로</a></div></div>`;
     $('#again').onclick=()=>this.start();this.done=true},
 };
 window.__auto=()=>new Promise(res=>{AUTO=true;GAMEDEF.start();const iv=setInterval(()=>{if(GAMEDEF.done){clearInterval(iv);res({ok:!!S.end})}},30)});

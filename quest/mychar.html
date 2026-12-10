@@ -84,7 +84,7 @@ function draw(){coin();const v=document.getElementById('view');
  if(tab==='cp'){const H=window.HUB;const cfg=H?H.classCfg():null;const rate=(cfg&&+cfg.rate)||20;const prof=H&&H.profile();
   const C=H?cfg.shop.map(it=>[it.e||'🎁',it.n,Math.max(50,Math.round((+it.cost||1)*rate)),it.id]):[['🪑','자리 바꾸기 쿠폰',800],['🎵','점심시간 노래 선곡권',500],['🤝','짝꿍 선택권',1000],['🎨','자유 그림 10분',600],['📖','책 읽어 주기 선택권',700],['👑','하루 반장 체험',2000]];
   const dv=(cfg&&cfg.delivered)||[];
-  const hint=!H?'모은 코인으로 학급 쿠폰을 살 수 있어요. 산 쿠폰의 <b>확인 번호</b>를 선생님께 보여 주세요.':!prof?'⚠️ 먼저 게임 교실 첫 화면에서 <b>내 캐릭터(이름·번호)</b>를 만들어 주세요. 그래야 선생님께 교환권이 전달돼요.':`우리 반 상점 물건을 <b>코인</b>으로 살 수 있어요! (선생님이 정한 값: 1점 = 🪙${rate}) 산 교환권은 ${H.getCfg().cls?'선생님 전자칠판에 바로 올라가요.':'번호를 선생님께 보여 주세요.'}`;
+  const hint=!H?'모은 코인으로 학급 쿠폰을 살 수 있어요. 산 쿠폰의 <b>확인 번호</b>를 선생님께 보여 주세요.':!prof?'⚠️ 먼저 방탈출 모음집 첫 화면에서 <b>내 캐릭터(이름·번호)</b>를 만들어 주세요. 그래야 선생님께 교환권이 전달돼요.':`우리 반 상점 물건을 <b>코인</b>으로 살 수 있어요! (선생님이 정한 값: 1점 = 🪙${rate}) 산 교환권은 ${H.getCfg().cls?'선생님 전자칠판에 바로 올라가요.':'번호를 선생님께 보여 주세요.'}`;
   v.innerHTML=`<div class="panel"><p class="hint">${hint}</p><div class="cps">${C.map(([e,n,p],i)=>`<div class="cp"><div style="font-size:42px">${e}</div><b>${n}</b><button data-i="${i}" ${D().coins<p||(H&&!prof)?'disabled':''}>🪙 ${p.toLocaleString()}</button></div>`).join('')}</div>
    <div class="mycp"><h3>🎟️ 내 교환권</h3>${D().coupons.length?D().coupons.map(c=>`<div>${c.e} <b>${c.n}</b><span style="flex:1"></span>${dv.includes(c.code)?'<span>✅ 받았어요</span>':''}<code>${c.code}</code></div>`).join(''):'<p class="hint">아직 산 교환권이 없어요.</p>'}</div></div>`;
   v.querySelectorAll('.cp button').forEach(b=>b.onclick=()=>{const [e,n,p,iid]=C[+b.dataset.i];if(H&&!prof)return;if(!confirm(`${n}을(를) 🪙${p}에 살까요?`))return;if(!AV.spend(p))return;

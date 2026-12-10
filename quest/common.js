@@ -36,7 +36,7 @@ function ask(opt,cb){
   return q;
 }
 function gradeBar(title){const d=document.createElement('div');d.className='ng-top';
-  d.innerHTML=`<a href="${window.NG_GRADE?'../index.html':'index.html'}" class="ng-home">🏠${window.NG_GRADE?' <small style="font-size:14px">게임 교실</small>':''}</a><b>${title}</b><span class="ng-sp"></span>${window.AV?`<a href="mychar.html" class="ng-me" title="내 캐릭터">${AV.dom(null,'f')}<span id="ngcoin">🪙 ${AV.data.coins}</span></a>`:''}${window.NG_GRADE?'':`<span class="ng-gr">${[1,2,3,4,5,6].map(g=>`<a href="?g=${g}" class="${g===G?'on':''}">${g}학년</a>`).join('')}</span>`}<button class="ng-tts" title="문제 읽어 주기">${TTS?'🔊':'🔈'}</button>`;
+  d.innerHTML=`<a href="${window.NG_HOME||(window.NG_GRADE?'../index.html':'index.html')}" class="ng-home">🏠${window.NG_GRADE?' <small style="font-size:14px">'+(window.NG_HOME?'처음으로':'방탈출 모음집')+'</small>':''}</a><b>${title}</b><span class="ng-sp"></span>${window.AV?`<a href="mychar.html" class="ng-me" title="내 캐릭터">${AV.dom(null,'f')}<span id="ngcoin">🪙 ${AV.data.coins}</span></a>`:''}${window.NG_GRADE?'':`<span class="ng-gr">${[1,2,3,4,5,6].map(g=>`<a href="?g=${g}" class="${g===G?'on':''}">${g}학년</a>`).join('')}</span>`}<button class="ng-tts" title="문제 읽어 주기">${TTS?'🔊':'🔈'}</button>`;
   document.body.prepend(d);if(window.AV)addEventListener('av-change',()=>{const c=document.getElementById('ngcoin');if(c)c.textContent='🪙 '+AV.data.coins});d.querySelector('.ng-tts').onclick=e=>{TTS=!TTS;e.target.textContent=TTS?'🔊':'🔈'}}
 const css=`
 .ng-top{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#0d1030dd;backdrop-filter:blur(8px);color:#fff;font-family:Jua,sans-serif;border-bottom:2px solid #ffffff22}

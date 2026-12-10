@@ -274,7 +274,7 @@ if(document.getElementById('speak'))document.getElementById('speak').onclick=()=
 try{const _om=openModal;openModal=function(){try{speechSynthesis.cancel()}catch(e){}return _om.apply(this,arguments)}}catch(e){}
 if(document.getElementById('lvPill'))document.getElementById('lvPill').textContent=GRADE+'학년 · '+LVN;
 </script>
-<a href="index.html" style="position:fixed;left:10px;bottom:10px;z-index:50;background:rgba(0,0,0,.55);color:#fff;text-decoration:none;font-size:13px;padding:6px 12px;border-radius:999px;font-family:sans-serif">← 게임 목록</a>
+<a href="/weekly/play/?g=island" style="position:fixed;left:10px;bottom:10px;z-index:50;background:rgba(0,0,0,.55);color:#fff;text-decoration:none;font-size:13px;padding:6px 12px;border-radius:999px;font-family:sans-serif">← 게임 목록</a>
 <script>
 /* 완료 자동 기록 */
 setInterval(function(){try{var t=(S&&S.phase==='end')?('e'+S.day+'-'+S.hp+'-'+S.fire+'-'+S.know):null;if(t&&localStorage.getItem('class-done-skip-island@'+LV)!==t){var d=JSON.parse(localStorage.getItem('class-done')||'{}');if(!d['island@'+LV]){d['island@'+LV]={how:'auto',at:new Date().toISOString()};localStorage.setItem('class-done',JSON.stringify(d))}}}catch(e){}},1000);

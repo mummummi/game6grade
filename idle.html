@@ -119,7 +119,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .popb{animation:popb .5s cubic-bezier(.3,1.7,.6,1)}@keyframes popb{0%{transform:scale(.1) translateY(30%)}100%{transform:scale(1)}}
 </style></head>
 <body class="g6">
-<div class="hud"><a href="index.html">🏠</a><span class="t">👑 꼬마 왕국 키우기</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
+<div class="hud"><a href="/weekly/play/?g=idle">🏠</a><span class="t">👑 꼬마 왕국 키우기</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
 <div id="app"></div>
 <div id="err"><div class="panel"><h2>앗, 문제가 생겼어요 😢</h2><p>게임이 업데이트되었거나 저장 정보가 꼬였을 수 있어요.</p><button class="btn" id="errReset">처음부터 다시 하기</button></div></div>
 <script>
@@ -450,7 +450,7 @@ const GAMEDEF={
   win(){const r=S.run;r.done=true;clearInterval(this.iv);S.end=Date.now();S.clears++;if(!S.best||r.t<S.best)S.best=r.t;save();markDone();confetti(80);SND.win();
     const file=location.pathname.split('/').pop();
     const md=h('div','modal',`<div class="panel popin"><div style="font-size:90px">🏰</div><h2>👑 왕국 완성!</h2><p>걸린 시간 <b>${this.mmss(r.t)}</b> · 맞힌 문제 <b>${r.solved}</b>개<br>건물 <b>${r.own.reduce((a,b)=>a+b,0)}</b>채 · 공부방 Lv.${r.sch}</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">👑 새 왕국 세우기</button>${LV!=='hard'?`<a class="btn ghost" style="text-decoration:none" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 →</a>`:''}<a class="btn ghost" style="text-decoration:none" href="index.html">🏠 게임 교실</a></div></div>`);
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">👑 새 왕국 세우기</button>${LV!=='hard'?`<a class="btn ghost" style="text-decoration:none" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 →</a>`:''}<a class="btn ghost" style="text-decoration:none" href="/weekly/play/?g=idle">🏠 처음으로</a></div></div>`);
     document.body.appendChild(md);md.querySelector('#again').onclick=()=>{md.remove();S.run=freshRun();save();this.play()};this.done=true},
 };
 window.__auto=()=>new Promise(res=>{AUTO=true;TS=1;if(!S.run||S.run.done){S.run=freshRun();GAMEDEF.play()}

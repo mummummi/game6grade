@@ -102,7 +102,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .rdeco span img{height:1.9em;display:block;filter:drop-shadow(0 4px 3px #0004)}
 </style></head>
 <body class="g6">
-<div class="hud"><a href="index.html">🏠</a><span class="t">🏎️ 계산 레이싱 그랑프리</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
+<div class="hud"><a href="/weekly/play/?g=race">🏠</a><span class="t">🏎️ 계산 레이싱 그랑프리</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
 <div id="app"></div>
 <div id="err"><div class="panel"><h2>앗, 문제가 생겼어요 😢</h2><p>게임이 업데이트되었거나 저장 정보가 꼬였을 수 있어요.</p><button class="btn" id="errReset">처음부터 다시 하기</button></div></div>
 <script>
@@ -425,7 +425,7 @@ const GAMEDEF={
     const md=h('div','modal',`<div class="panel popin"><h2>🏆 그랑프리 최종 결과</h2>
       <div class="podium">${[1,0,2].map(k=>`<div class="pd p${k+1}"><div class="pc"><span class="flip">${order[k]===0?CARS[S.car]:AI[order[k]-1].c}</span></div><b>${this.names[order[k]]}</b><div>${c.pts[order[k]]}점</div><div class="blk">${k+1}</div></div>`).join('')}</div>
       <p>${rank===1?'🎉 우승! 최고의 계산 레이서예요!':rank<=3?`${rank}등으로 시상대에 올랐어요! 👏`:'완주 성공! 다음엔 시상대에 올라 봐요! 💪'}</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">🔁 다시 달리기</button>${LV!=='hard'?`<a class="btn ghost" style="text-decoration:none" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 →</a>`:''}<a class="btn ghost" style="text-decoration:none" href="index.html">🏠 게임 교실</a></div></div>`);
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">🔁 다시 달리기</button>${LV!=='hard'?`<a class="btn ghost" style="text-decoration:none" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 →</a>`:''}<a class="btn ghost" style="text-decoration:none" href="/weekly/play/?g=race">🏠 처음으로</a></div></div>`);
     document.body.appendChild(md);md.querySelector('#again').onclick=()=>{md.remove();this.intro()};this.done=true},
 };
 document.addEventListener('keydown',e=>{if(GAMEDEF.r&&/^[1-4]$/.test(e.key)&&$('#ch')&&$('#ch').children.length)GAMEDEF.pick(+e.key-1)});

@@ -149,7 +149,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .cloud{filter:drop-shadow(0 6px 6px #0001)}
 </style></head>
 <body class="g6">
-<div class="hud"><a href="index.html">🏠</a><span class="t">🌱 우리 반 꼬마 농장</span><span class="chip" id="hDay">📅</span><span class="chip money" id="hMoney">💰</span><span class="chip" id="hRep">⭐</span><span class="goalbar" title="목표"><i id="hGoal"></i></span><span class="lvpill" id="hLv"></span><button class="ib" id="mute">🔔</button></div>
+<div class="hud"><a href="/weekly/play/?g=farm">🏠</a><span class="t">🌱 우리 반 꼬마 농장</span><span class="chip" id="hDay">📅</span><span class="chip money" id="hMoney">💰</span><span class="chip" id="hRep">⭐</span><span class="goalbar" title="목표"><i id="hGoal"></i></span><span class="lvpill" id="hLv"></span><button class="ib" id="mute">🔔</button></div>
 <div id="wrap">
   <div class="scene" id="scene"><div class="sky" id="sky"></div><div class="hz3"></div><div class="sun" id="sun">☀️</div><div class="ground" id="ground"></div><div class="world" id="world"></div><div class="wx" id="wx"></div><div class="daybanner" id="banner"></div></div>
   <div class="panel" id="panel"></div>
@@ -312,7 +312,7 @@ async function finish(){
   <div class="stars">${'⭐'.repeat(st)}${'<span style="opacity:.2">⭐</span>'.repeat(3-st)}</div>
   <div class="rep" style="max-width:420px;margin:10px auto">${G.summary().map(([k,v])=>`<span>${k}</span><b>${v}</b>`).join('')}</div>
   ${S.win&&LV!=='hard'?`<a class="btn go" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 ${LV==='easy'?'🟡 보통':'🔴 어려움'} 도전 →</a>`:''}
-  <a class="btn" href="index.html">🏠 게임 교실로</a><button class="btn ghost" id="again">처음부터 다시</button>`;
+  <a class="btn" href="/weekly/play/?g=farm">🏠 처음으로</a><button class="btn ghost" id="again">처음부터 다시</button>`;
   $('#panel').innerHTML='';$('#panel').appendChild(c);
   $('#again').onclick=()=>{S=fresh();save();shownMoney=S.money;morning(true)};
   c.scrollIntoView({behavior:FAST?'auto':'smooth'});
