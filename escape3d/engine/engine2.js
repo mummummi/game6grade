@@ -91,7 +91,7 @@ export async function runGame(cfg) {
   const avatar = new THREE.Group(); const avMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .4, side: THREE.DoubleSide, depthWrite: true }); const avPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.75, 1.75), avMat); avPlane.position.y = .72; avatar.add(avPlane);
   const avShadow = new THREE.Mesh(new THREE.CircleGeometry(.32, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25, depthWrite: false })); avShadow.rotation.x = -Math.PI / 2; avShadow.position.y = .02; avatar.add(avShadow);
   avatar.visible = false; scene.add(avatar);
-  let useAv = false, avTex = null, idleT = 0;
+  let useAv = false, avTex = null, camT = null, camSnap = true;
   function applyChar(id) { const look = id === 'me' ? myLook : (PRESETS.find(p => p[0] === id) || [])[2]; useAv = !!(AVB && look); if (useAv) avTex = { f: avCanvas(look, 'f'), b: avCanvas(look, 'b') }; }
   const torch = new THREE.SpotLight(0xfff2cc, 0, 9, .42, .5, 1.5); scene.add(torch); scene.add(torch.target);
 
@@ -191,7 +191,7 @@ export async function runGame(cfg) {
   function enter(i, fromBack) {
     cur.group.visible = false; cur = RS[i]; cur.group.visible = true; S.room = i;
     const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1;
-    const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
+    camSnap = true; const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
     $('roomName').textContent = `${R.name} (${i + 1}/${RS.length})`; save();
     if (S.started && !fromBack && R.intro && !flag('intro:' + i)) { setFlag('intro:' + i); toast(R.intro, 4200); }
   }
@@ -211,7 +211,7 @@ export async function runGame(cfg) {
   function tapPick(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(cur.pickables, false)[0]; if (!h) return; const it = cur.inter[h.object.userData.oid]; if (Math.hypot(S.x - it.pt[0], S.z - it.pt[1]) < it.range + 1.3) run(it.id); else toast('조금 더 가까이 가 볼까요?', 1500); }
   function run(id) { const f = cur.room.objects[id]; if (!f) return; const used = sel; f(api, used); }
   let target = null; const doAct = () => { if (!paused && target) run(target.id); }; $('act').onclick = doAct;
-  let third = false; function toggleView() { third = !third; hero.visible = third && !useAv; avatar.visible = third && useAv; $('viewBtn').textContent = third ? '👀3' : '👀'; $('cross').style.display = third ? 'none' : ''; } $('viewBtn').onclick = toggleView;
+  let third = false; function toggleView() { third = !third; camSnap = true; hero.visible = third && !useAv; avatar.visible = third && useAv; $('viewBtn').textContent = third ? '👀3' : '👀'; $('cross').style.display = third ? 'none' : ''; } $('viewBtn').onclick = toggleView;
 
   /* 시작 화면 */
   if (AVB) {
@@ -242,8 +242,8 @@ export async function runGame(cfg) {
     const tg = S.started && !paused ? findTarget() : null; if (tg !== target) { target = tg; $('act').classList.toggle('show', !!tg); }
     if (tg) $('act').textContent = sel ? `${itemInfo(sel).e} ${tg.label}에 쓰기` : `🔍 ${tg.label}`;
     if (S.x != null) {
-      if (third && useAv) { idleT = walk > .1 ? 0 : idleT + dt; const tx = idleT > .5 ? avTex.f : avTex.b; if (avMat.map !== tx) { avMat.map = tx; avMat.needsUpdate = true; } avatar.position.set(S.x, Math.abs(Math.sin(tt * 10)) * .06 * walk, S.z); avatar.rotation.y = S.yaw; avPlane.rotation.z = Math.sin(tt * 10) * .04 * walk; }
-      if (third) { hero.position.set(S.x, 0, S.z); hero.rotation.y = S.yaw; const sw = Math.sin(tt * 10) * .55 * walk; hero.userData.legs[0].rotation.x = sw; hero.userData.legs[1].rotation.x = -sw; hero.userData.arms[0].rotation.x = -sw * .8; hero.userData.arms[1].rotation.x = sw * .8; hero.position.y = Math.abs(Math.sin(tt * 10)) * .03 * walk; if (hero.userData.head) hero.userData.head.rotation.z = Math.sin(tt * 1.3) * .04; const bx = Math.sin(S.yaw), bz = Math.cos(S.yaw); const [cx, cz] = clampIn(S.x + bx * 2.6, S.z + bz * 2.6, .3); const close = 1 - Math.min(1, Math.hypot(cx - S.x, cz - S.z) / 2.6); camera.position.set(cx, 2.05 + close * 1.0 - S.pitch * 1.2, cz); camera.lookAt(S.x - bx * .9, .95 + S.pitch * 1.6, S.z - bz * .9); }
+      if (third && useAv) { const tx = avTex.b; if (avMat.map !== tx) { avMat.map = tx; avMat.needsUpdate = true; } avatar.position.set(S.x, Math.abs(Math.sin(tt * 10)) * .06 * walk, S.z); avatar.rotation.y = S.yaw; avPlane.rotation.z = Math.sin(tt * 10) * .04 * walk; }
+      if (third) { hero.position.set(S.x, 0, S.z); hero.rotation.y = S.yaw; const sw = Math.sin(tt * 10) * .55 * walk; hero.userData.legs[0].rotation.x = sw; hero.userData.legs[1].rotation.x = -sw; hero.userData.arms[0].rotation.x = -sw * .8; hero.userData.arms[1].rotation.x = sw * .8; hero.position.y = Math.abs(Math.sin(tt * 10)) * .03 * walk; if (hero.userData.head) hero.userData.head.rotation.z = Math.sin(tt * 1.3) * .04; const bx = Math.sin(S.yaw), bz = Math.cos(S.yaw); const D3 = 3.0; let [cx, cz] = clampIn(S.x + bx * D3, S.z + bz * D3, .35); for (const cl of cur.colliders) { const dx = cx - cl.x, dz = cz - cl.z, d = Math.hypot(dx, dz); if (d < cl.r + .15 && d > 1e-4) { cx = cl.x + dx / d * (cl.r + .15); cz = cl.z + dz / d * (cl.r + .15); } } const near = 1 - Math.min(1, Math.hypot(cx - S.x, cz - S.z) / D3); const ty = 1.75 + near * .7 - S.pitch * 1.4; if (!camT || camSnap) { camT = new THREE.Vector3(cx, ty, cz); camSnap = false; } camT.lerp(tmp.set(cx, ty, cz), 1 - Math.exp(-dt * 10)); camera.position.copy(camT); camera.lookAt(S.x - bx * 1.4, 1.05 + S.pitch * 1.4, S.z - bz * 1.4); }
       else { camera.position.set(S.x, (cfg.eye ?? 1.45) + Math.sin(tt * 9) * .025 * walk, S.z); camera.rotation.set(S.pitch || 0, S.yaw, 0); }
     }
     const tOn = sel === 'torch' || sel === 'uv'; torch.intensity = tOn ? 40 : 0; torch.color.set(sel === 'uv' ? 0x9b6bff : 0xfff2cc); if (tOn) { torch.position.copy(camera.position); camera.getWorldDirection(tmp); torch.target.position.copy(camera.position).addScaledVector(tmp, 4); }
