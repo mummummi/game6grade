@@ -35,12 +35,12 @@ function shell(cfg) {
   document.body.insertAdjacentHTML('beforeend', `
 <canvas id="c"></canvas><div id="fade"></div>
 <div class="hud"><div class="ttl"><b>${cfg.emoji} ${esc(cfg.title)}</b><span><span id="roomName"></span> · <span id="clock">00:00</span></span></div>
- <div class="hudr"><button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn" id="viewBtn" type="button" aria-label="시점 바꾸기">👀</button></div></div>
+ <div class="hudr">${cfg.homeUrl ? `<a class="sbtn home" href="${cfg.homeUrl}" aria-label="모음집 홈으로" title="모음집 홈으로 (진행 상황은 저장돼요)">🏠</a>` : ''}<button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn" id="viewBtn" type="button" aria-label="시점 바꾸기">👀</button></div></div>
 <div class="cross" id="cross"></div><div class="joy" id="joy"><i></i></div>
 <div class="ctrl"><button id="act" type="button">조사하기</button></div>
 <div class="inv" id="inv" aria-label="소지품"></div>
 <div id="toast" role="status" aria-live="polite"></div>
-<div class="ov on" id="intro"><div class="box intro"><h2>${cfg.emoji} ${esc(cfg.title)}</h2><p class="sub2">${esc(cfg.subtitle || '')} · 방 ${cfg.rooms.length}개</p>${cfg.story}
+<div class="ov on" id="intro"><div class="box intro"><h2><span>${cfg.emoji} ${esc(cfg.title)}</span>${cfg.homeUrl ? `<a class="ghost lnk" href="${cfg.homeUrl}" style="font-size:15px;min-height:40px">🏠 홈으로</a>` : ''}</h2><p class="sub2">${esc(cfg.subtitle || '')} · 방 ${cfg.rooms.length}개</p>${cfg.story}
  <div class="keys">${keys.map(([a, b]) => `<div><b>${a}</b><br>${b}</div>`).join('')}</div>
  <div class="acts" id="introActs"><button class="big" id="startBtn" type="button" disabled>3D 소품 불러오는 중…</button></div>
  <div id="introRec"></div></div></div>

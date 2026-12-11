@@ -88,3 +88,4 @@ details.nt summary{cursor:pointer;font-family:Jua;color:var(--gold)}
 .ch{flex:none;width:86px;border-radius:14px;background:#ffffff14;border:2px solid transparent;padding:4px;display:flex;flex-direction:column;align-items:center;font-size:13px;font-family:'Gowun Dodum'}
 .ch.on{border-color:var(--gold);background:#ffc85a26;box-shadow:0 0 10px #ffc85a66}
 .avt{position:relative;width:74px;height:74px;display:block;overflow:hidden}.avt img{position:absolute;inset:0;width:100%;height:100%;transform:scale(1.4) translateY(3%)}.avt.e{font-size:44px;display:grid;place-items:center}
+.sbtn.home{display:inline-flex;align-items:center;justify-content:center;text-decoration:none;color:inherit;font-size:20px}
