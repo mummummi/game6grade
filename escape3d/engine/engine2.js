@@ -99,16 +99,22 @@ export async function runGame(cfg) {
     const [hair, hood, pants, shoe] = await Promise.all([L('hd') && avgColor(L('hd'), .2, .45), L('o') && avgColor(L('o'), .45, .63, .3, .7), L('o') && avgColor(L('o'), .66, .82, .3, .7), L('s') && avgColor(L('s'), .8, .95)]);
     const set = (name, rgb, k = 1) => { if (!rgb) return; hero.traverse(o => { if (o.isMesh && o.material && o.material.name === name && o.material.color) o.material.color.setStyle(`rgb(${Math.round(rgb[0] * k)},${Math.round(rgb[1] * k)},${Math.round(rgb[2] * k)})`); }); };
     set('h_hair', hair); set('h_hood', hood); set('h_hood2', hood, .8); set('h_pants', pants || hood, .9); set('h_shoe', shoe);
-    /* 모자(h)·손에 든 것(w)·등에 멘 것(k)은 그림에서 오려 내 캐릭터 몸에 붙여요 (카메라 쪽을 보는 판이라 납작해지지 않아요) */
-    hero.children.filter(o => o.userData.avItem).forEach(o => hero.remove(o));
-    for (const k of ['k', 'w', 'h']) { if (!look[k]) continue; const im = new Image(); im.onload = () => { try {
-      const c = document.createElement('canvas'); c.width = c.height = 384; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 384, 384); const d = g.getImageData(0, 0, 384, 384).data;
-      let x0 = 384, y0 = 384, x1 = -1, y1 = -1; for (let y = 0; y < 384; y += 2) for (let x = 0; x < 384; x += 2) if (d[(y * 384 + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
-      if (x1 < 0) return; x1 += 2; y1 += 2; const w = x1 - x0, h = y1 - y0; const cc = document.createElement('canvas'); cc.width = w; cc.height = h; cc.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
-      const tx = new THREE.CanvasTexture(cc); tx.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, alphaTest: .3 }));
-      const cx = (x0 + x1) / 2 - 192; let s, X, Y, Z; if (k === 'h') { s = .0034; X = cx * s; Y = 1.36 + (h * s) * .15; Z = .08; } else if (k === 'w') { s = .0032; X = (cx < 0 ? -1 : 1) * .34; Y = .5 + h * s / 2; Z = .05; } else { s = .0034; X = cx * s; Y = 1.0; Z = .3; } sp.scale.set(w * s, h * s, 1); sp.position.set(X, Y, Z); sp.userData.avItem = true; hero.add(sp);
-    } catch (e) { } }; im.src = `${AVB}${look[k]}_b.webp`; }
+    /* 모자(h)는 머리에, 손에 든 것(w)은 오른팔에, 등에 멘 것(k)은 몸에 3D 모형으로 붙여요 (머리·팔이 움직이면 같이 움직여요) */
+    const hm = MODELS.hero; if (!hm) return;
+    const old = []; hm.traverse(o => { if (o.userData.avItem3) old.push(o); }); old.forEach(o => o.removeFromParent());
+    const items = await loadAvItems(); const bag = byName(hm, 'bag'), strap = byName(hm, 'hero_h_strap');
+    if (bag) bag.visible = true; if (strap) strap.visible = true;
+    if (!items) return;
+    const SLOT = { h: ['hero_head', 0, 1.15, 0], w: ['hero_armR', .27, 1.02, 0], k: [null, 0, 0, 0] };
+    for (const k of ['h', 'w', 'k']) {
+      const id = look[k]; if (!id) continue; const src = byName(items, 'it_' + id); if (!src) continue;
+      const [node, x, y, z] = SLOT[k]; const parent = node ? byName(hm, node) : hm; if (!parent) continue;
+      const c = src.clone(true); c.position.set(-x, -y, -z); c.userData.avItem3 = true; c.traverse(o => { if (o.isMesh) { o.castShadow = true; } });
+      parent.add(c); if (k === 'k') { if (bag) bag.visible = false; if (strap) strap.visible = false; }
+    }
   }
+  let avItemsP = null;
+  function loadAvItems() { if (!avItemsP) { const hb = cfg.heroBase || '../engine/models/'; avItemsP = new Promise(res => new GLTFLoader().load(`${hb}avitems.glb`, g => res(g.scene), undefined, () => res(null))); } return avItemsP; }
   function applyChar(id) { const look = id === 'me' ? myLook : (PRESETS.find(p => p[0] === id) || [])[2]; useAv = false; if (AVB && look && MODELS.hero) tintHero(look); }
   const torch = new THREE.SpotLight(0xfff2cc, 0, 9, .42, .5, 1.5); scene.add(torch); scene.add(torch.target);
 
