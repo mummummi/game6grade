@@ -1,0 +1,257 @@
+/* 멈뭄미쌤의 3D 방탈출 엔진 v2
+   - 게임 하나 = 방 여러 개 (문으로 다음 방 · 이전 방 이동)
+   - 방 안 물건 조사(헛다리 포함), 소지품 고르기 → 물건에 쓰기, 소지품끼리 합치기
+   - 수첩(본 단서 다시 보기), 자물쇠 여러 종류, 방마다 단계 힌트
+   - 기록(이름·시간·힌트) 순위, 이어하기 저장 */
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const $ = id => document.getElementById(id);
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+export const rnd = (a, b) => a + Math.random() * (b - a);
+export function ctex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
+export const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .7, metalness: o.m ?? 0, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 });
+export const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+export const cyl = (rt, rb, h, m, s = 24) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), m);
+export const sph = (r, m, s = 24) => new THREE.Mesh(new THREE.SphereGeometry(r, s, Math.max(8, s * .66 | 0)), m);
+export const at = (o, x, y, z) => { o.position.set(x, y, z); return o; };
+export function faceTo(g, x, z, tx = 0, tz = 0) { g.position.set(x, 0, z); g.lookAt(tx, 0, tz); return g; }
+export const byName = (g, n) => { let f = null; g.traverse(o => { if (!f && o.name === n) f = o; }); return f; };
+export const josa = (w, a, b) => { const c = String(w).replace(/[^가-힣0-9a-zA-Z]+$/, '').slice(-1).charCodeAt(0); if (c >= 0xac00 && c <= 0xd7a3) return w + ((c - 0xac00) % 28 ? a : b); return w + a; };
+const fmt = s => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+/* ---------- 방 꾸미기 도우미 (벽·바닥·천장) ---------- */
+export function rectRoom(ctx, { hw, hd, h, floor, wall, ceil, wallRep = 2.6 }) {
+  const { THREE, scene } = ctx;
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, hd * 2), M(0xffffff, { map: floor, r: .7 })); f.rotation.x = -Math.PI / 2; scene.add(f);
+  const c = new THREE.Mesh(new THREE.PlaneGeometry(hw * 2, hd * 2), ceil && ceil.isTexture ? M(0xffffff, { map: ceil, r: .9 }) : M(ceil ?? 0xf1f5f9, { r: .9 })); c.rotation.x = Math.PI / 2; c.position.y = h; scene.add(c);
+  [[0, -hd, 0, hw * 2], [0, hd, Math.PI, hw * 2], [-hw, 0, Math.PI / 2, hd * 2], [hw, 0, -Math.PI / 2, hd * 2]].forEach(([x, z, ry, w]) => { let mat; if (wall && wall.isTexture) { const t = wall.clone(); t.wrapS = THREE.RepeatWrapping; t.repeat.set(w / wallRep, 1); t.needsUpdate = true; mat = M(0xffffff, { map: t, r: .85 }); } else mat = M(wall ?? 0xe2e8f0, { r: .85 }); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(x, h / 2, z); m.rotation.y = ry; scene.add(m); });
+}
+
+function shell(cfg) {
+  document.title = cfg.title + ' 방탈출';
+  for (const k in cfg.theme || {}) document.documentElement.style.setProperty('--' + k, cfg.theme[k]);
+  const keys = cfg.keysHelp || [['움직이기', '왼쪽 화면 누르고 끌기 · W A S D'], ['둘러보기', '오른쪽 화면 끌기 · 마우스 끌기'], ['조사하기', '노란 버튼 · 물건 누르기 · E'], ['물건 쓰기', '아래 소지품을 골라 놓고 물건 누르기']];
+  document.body.insertAdjacentHTML('beforeend', `
+<canvas id="c"></canvas><div id="fade"></div>
+<div class="hud"><div class="ttl"><b>${cfg.emoji} ${esc(cfg.title)}</b><span><span id="roomName"></span> · <span id="clock">00:00</span></span></div>
+ <div class="hudr"><button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn" id="viewBtn" type="button" aria-label="시점 바꾸기">👀</button></div></div>
+<div class="cross" id="cross"></div><div class="joy" id="joy"><i></i></div>
+<div class="ctrl"><button id="act" type="button">조사하기</button></div>
+<div class="inv" id="inv" aria-label="소지품"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div class="ov on" id="intro"><div class="box intro"><h2>${cfg.emoji} ${esc(cfg.title)}</h2><p class="sub2">${esc(cfg.subtitle || '')} · 방 ${cfg.rooms.length}개</p>${cfg.story}
+ <div class="keys">${keys.map(([a, b]) => `<div><b>${a}</b><br>${b}</div>`).join('')}</div>
+ <div class="acts" id="introActs"><button class="big" id="startBtn" type="button" disabled>3D 소품 불러오는 중…</button></div>
+ <div id="introRec"></div></div></div>
+<div class="ov" id="modal"><div class="box" id="mbox"></div></div>`);
+}
+
+export async function runGame(cfg) {
+  shell(cfg);
+  const KEY = 'esc3d2-' + cfg.id, RKEY = 'esc3d2-rec-' + cfg.id;
+  const isTouch = matchMedia('(pointer:coarse)').matches;
+  const PR = .3;
+  const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(70, 1, .05, 80); camera.rotation.order = 'YXZ';
+  function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.fov = w < h ? 82 : 70; camera.updateProjectionMatrix(); }
+  addEventListener('resize', resize); resize();
+
+  /* 모델 불러오기 (모든 방) */
+  const MODELS = {}; const MLIST = [...new Set(cfg.rooms.flatMap(r => r.models || []))];
+  { const ld = new GLTFLoader(); let n = 0; const sb = $('startBtn'); const base = cfg.modelBase || 'models/';
+    const heroBase = cfg.heroBase || '../engine/models/'; const ALL = [...MLIST, 'hero'];
+    await Promise.all(ALL.map(k => new Promise(res => { const bs = k === 'hero' ? heroBase : base; const ok = g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh && o.material) o.material = o.material.clone(); }); n++; sb.textContent = `3D 소품 불러오는 중… ${n}/${ALL.length}`; res(); }, fail = () => { n++; res(); };
+      ld.load(`${bs}${k}.glb`, ok, undefined, () => { import(new URL(`${bs}${k}.glb.js`, location.href).href).then(m => { const s = atob(m.default), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); ld.parse(u.buffer, '', ok, fail); }).catch(fail); }); }))); }
+  const MD = k => { if (!MODELS[k]) return null; const c = MODELS[k].clone(true); c.traverse(o => { if (o.isMesh && o.material) o.material = o.material.clone(); }); return c; };
+
+  /* 상태 (이어하기 저장) */
+  const fresh = () => ({ v: 1, room: 0, flags: {}, items: [], notes: [], hints: cfg.rooms.map(() => 0), t: 0, started: false, won: false, x: null, z: null, yaw: 0 });
+  let S = fresh(); let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+  let sel = null;
+
+  /* 소리 */
+  let ac = null; function beep(f = 660, d = .12, type = 'sine', v = .08) { try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(ac.destination); const t = ac.currentTime; g.gain.exponentialRampToValueAtTime(.0001, t + d); o.start(t); o.stop(t + d); } catch (e) { } }
+  const good = () => { beep(660, .12); setTimeout(() => beep(880, .12), 110); setTimeout(() => beep(1175, .2), 220); }, bad = () => beep(180, .25, 'square', .05);
+
+  /* 3인칭 캐릭터 · 손전등 */
+  const hero = new THREE.Group(); { const skin = M(0xf2c9a0), hood = M(cfg.heroColor ?? 0x3f7be0), pants = M(0x2b2f45); const lg = [-.1, .1].map(x => { const l = at(box(.14, .5, .16, pants), x, .5, 0); l.geometry.translate(0, -.25, 0); hero.add(l); return l; }); hero.userData.legs = lg; hero.add(at(cyl(.22, .26, .6, hood), 0, .8, 0)); const ar = [-.3, .3].map(x => { const a = at(box(.1, .48, .12, hood), x, 1.05, 0); a.geometry.translate(0, -.22, 0); hero.add(a); return a; }); hero.userData.arms = ar; hero.add(at(sph(.24, skin), 0, 1.36, 0)); hero.add(at(new THREE.Mesh(new THREE.SphereGeometry(.255, 20, 12, 0, Math.PI * 2, 0, Math.PI * .55), M(0x3a2418)), 0, 1.38, .02)); for (const x of [-.08, .08]) hero.add(at(sph(.03, M(0x111111), 8), x, 1.38, -.22)); hero.add(at(box(.3, .32, .12, M(0xffc85a)), 0, .9, .24)); }
+  if (MODELS.hero) { const hm = MODELS.hero; hm.scale.setScalar(.88); const L = ['L', 'R'].map(s => byName(hm, 'hero_leg' + s)), A = ['L', 'R'].map(s => byName(hm, 'hero_arm' + s)); if (L[0] && A[0]) { hero.clear(); hero.add(hm); hero.userData.legs = L; hero.userData.arms = A; hero.userData.head = byName(hm, 'hero_head'); } }
+  hero.visible = false; scene.add(hero);
+  /* 학급 모음집 캐릭터(아바타)를 3인칭 주인공으로 — 앞/뒤 그림을 겹쳐 그린 판을 카메라 쪽으로 돌려 보여 줘요 */
+  const AVB = cfg.avatarBase || null, AV_ORD = { f: ['k', 'o', 's', 'hd', 'h', 'w'], b: ['o', 's', 'hd', 'h', 'w', 'k'] };
+  const PRESETS = [['p1', '탐험가 민트', { hd: 'hd0', o: 'o2', s: 's1' }], ['p2', '탐험가 체리', { hd: 'hd2', o: 'o3', s: 's0' }], ['p3', '탐험가 별', { hd: 'hd1', o: 'o1', s: 's2', h: 'h0' }], ['p4', '탐험가 해님', { hd: 'hd3', o: 'o0', s: 's3' }]];
+  let myLook = null; try { const ad = JSON.parse(localStorage.getItem('av-data')); if (ad && ad.look && ad.look.hd) myLook = ad.look; } catch (e) { }
+  const avLayers = (look, v) => AV_ORD[v].map(k => look[k]).filter(Boolean).map(id => `${AVB}${id}_${v}.webp`);
+  function avCanvas(look, v) { const c = document.createElement('canvas'); c.width = c.height = 384; const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const g = c.getContext('2d'); const ls = avLayers(look, v); let i = 0; const next = () => { if (i >= ls.length) return; const im = new Image(); im.onload = () => { g.drawImage(im, 0, 0, 384, 384); tx.needsUpdate = true; i++; next(); }; im.onerror = () => { i++; next(); }; im.src = ls[i]; }; next(); return tx; }
+  const avatar = new THREE.Group(); const avMat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: .4, side: THREE.DoubleSide, depthWrite: true }); const avPlane = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 2.05), avMat); avPlane.position.y = .85; avatar.add(avPlane);
+  const avShadow = new THREE.Mesh(new THREE.CircleGeometry(.32, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25, depthWrite: false })); avShadow.rotation.x = -Math.PI / 2; avShadow.position.y = .02; avatar.add(avShadow);
+  avatar.visible = false; scene.add(avatar);
+  let useAv = false, avTex = null, idleT = 0;
+  function applyChar(id) { const look = id === 'me' ? myLook : (PRESETS.find(p => p[0] === id) || [])[2]; useAv = !!(AVB && look); if (useAv) avTex = { f: avCanvas(look, 'f'), b: avCanvas(look, 'b') }; }
+  const torch = new THREE.SpotLight(0xfff2cc, 0, 9, .42, .5, 1.5); scene.add(torch); scene.add(torch.target);
+
+  /* 방 만들기 */
+  const sparkTex = ctex(64, 64, g => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 30); r.addColorStop(0, '#fff'); r.addColorStop(.25, '#ffe08a'); r.addColorStop(1, '#ffc85a00'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+  const RS = cfg.rooms.map((room, i) => {
+    const group = new THREE.Group(); group.visible = false; scene.add(group);
+    const R = { room, i, group, colliders: [], inter: {}, pickables: [], sparks: [], refs: {} };
+    const ctx = { THREE, scene: group, camera, M, box, cyl, sph, at, faceTo, ctex, rnd, MD, byName, rectRoom: o => rectRoom(ctx, o),
+      col: (x, z, r) => R.colliders.push({ x, z, r }),
+      obj(id, g, pt, label, range = 1.8) { g.traverse(o => { if (o.isMesh) { o.userData.oid = id; R.pickables.push(o); } }); R.inter[id] = { id, g, pt: [pt[0], pt[1]], label, range }; if (cfg.sparkles && id !== 'back' && !(room.decoys || []).includes(id) && !R.sparks.some(s => s[0] === id)) ctx.spark(id, [g.position.x, (room.sparkY || {})[id] ?? 2.0, g.position.z]); },
+      spark(id, p) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false })); s.position.set(...p); s.userData.base = p[1]; group.add(s); R.sparks.push([id, s]); } };
+    R.refs = room.build(ctx) || {};
+    return R;
+  });
+  let cur = RS[0];
+
+  /* 상태 도우미 (게임 코드가 쓰는 api) */
+  const flag = k => !!S.flags[k];
+  const setFlag = (k, v = true) => { S.flags[k] = v; save(); };
+  const has = id => S.items.includes(id);
+  const itemInfo = id => cfg.items[id] || { n: id, e: '❔' };
+  function give(id, msg) { if (has(id)) return; S.items.push(id); save(); drawInv(); good(); toast(`${itemInfo(id).e} <b>${itemInfo(id).n}</b>${josa(itemInfo(id).n, '을', '를').slice(-1)} 얻었어요!${msg ? '<br><small>' + msg + '</small>' : ''}<br><small>아래 소지품에서 골라 쓸 수 있어요.</small>`, 3600); }
+  function take(id) { S.items = S.items.filter(x => x !== id); if (sel === id) sel = null; save(); drawInv(); }
+  function note(id, title, html) { if (!S.notes.some(n => n.id === id)) { S.notes.push({ id, title, html }); save(); } }
+  function drawInv() {
+    $('inv').innerHTML = S.items.map(id => { const it = itemInfo(id); return `<button type="button" class="it${sel === id ? ' on' : ''}" data-id="${id}" title="${esc(it.n)}"><span>${it.e}</span><small>${esc(it.n)}</small></button>`; }).join('');
+    $('inv').style.display = S.items.length ? '' : 'none';
+  }
+  $('inv').addEventListener('click', e => { const b = e.target.closest('.it'); if (!b) return; const id = b.dataset.id;
+    if (sel && sel !== id) { const c = (cfg.combos || []).find(([a, b2]) => (a === sel && b2 === id) || (a === id && b2 === sel)); if (c) { take(c[0]); take(c[1]); sel = null; give(c[2], c[3]); c[4] && c[4](api); return; } else { toast('두 물건은 합쳐지지 않아요.', 1600); sel = id; drawInv(); return; } }
+    sel = sel === id ? null : id; drawInv(); if (sel) { const it = itemInfo(sel); toast(`${it.e} <b>${it.n}</b> 골랐어요.${it.d ? '<br><small>' + it.d + '</small>' : ''}<br><small>쓸 물건을 누르거나, 다른 소지품을 눌러 합쳐 봐요.</small>`, 3200); } });
+
+  let toastT = 0; function toast(s, ms = 2600) { const t = $('toast'); t.innerHTML = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
+  const keys = new Set(), mv = { x: 0, y: 0 };
+  let paused = true;
+  function openModal(html, mount) { $('mbox').innerHTML = html; $('modal').classList.add('on'); paused = true; mv.x = mv.y = 0; keys.clear(); const x = $('mbox').querySelector('.x'); if (x) x.onclick = closeModal; mount && mount($('mbox')); }
+  function closeModal() { $('modal').classList.remove('on'); paused = !S.started || S.won; }
+  const head = t => `<h2><span>${t}</span><button class="x" type="button" aria-label="닫기">✕</button></h2>`;
+  function look(title, html, noteId) { if (noteId) note(noteId, title, html); openModal(`${head(title)}${html}${noteId ? '<p class="small">📒 수첩에 적어 두었어요.</p>' : ''}`); }
+
+  /* 자물쇠 */
+  function lock(o) {
+    const t = o.type; let body = '';
+    if (t === 'number' || t === 'text') body = `<div class="ansrow"><input id="ans" ${t === 'number' ? 'inputmode="numeric"' : ''} autocomplete="off" placeholder="${esc(o.placeholder || (t === 'number' ? '숫자 입력' : '정답 입력'))}" maxlength="${o.max || 12}"><button class="big" id="ok" type="button">확인</button></div>`;
+    else if (t === 'dial') body = `<div class="dials">${o.wheels.map((w, i) => `<div class="dial" data-i="${i}"><button type="button" data-d="-1">▲</button><b>${esc(w[0])}</b><button type="button" data-d="1">▼</button></div>`).join('')}</div><div class="acts" style="justify-content:center"><button class="big" id="ok" type="button">열기</button></div>`;
+    else if (t === 'order' || t === 'pick') body = `<div class="cards">${(t === 'order' ? o.items.slice().sort(() => Math.random() - .5) : o.items).map(it => `<button class="card" type="button" data-k="${it.k}">${it.svg || `<span class="ce">${it.e || ''}</span>`}<span>${esc(it.n)}</span></button>`).join('')}</div>${t === 'order' ? `<div class="seq" id="seq">${o.order.map((_, i) => `<div>${i + 1}</div>`).join('')}</div><div class="acts"><button class="ghost" id="rs" type="button">↺ 다시</button></div>` : `<div class="acts" style="justify-content:center"><button class="big" id="ok" type="button">이걸로 확인!</button></div>`}`;
+    else if (t === 'match') body = `<div class="match">${o.left.map((l, i) => `<div class="mrow"><span>${l}</span><select data-i="${i}"><option value="">고르기</option>${o.right.map((r, j) => `<option value="${j}">${esc(r)}</option>`).join('')}</select></div>`).join('')}</div><div class="acts" style="justify-content:center"><button class="big" id="ok" type="button">확인</button></div>`;
+    else if (t === 'dir') body = `<div class="dirpad"><span></span><button type="button" data-d="up">⬆️</button><span></span><button type="button" data-d="left">⬅️</button><button type="button" data-d="down">⬇️</button><button type="button" data-d="right">➡️</button></div><div class="dirseq" id="dseq"></div><div class="acts" style="justify-content:center"><button class="ghost" id="rs" type="button">↺ 다시</button><button class="big" id="ok" type="button">확인</button></div>`;
+    else if (t === 'quiz') body = `<div class="q" id="qq"></div><div class="opts" id="oo"></div>`;
+    openModal(`${head(o.title)}${o.intro ? `<div class="intro2">${o.intro}</div>` : ''}${o.q ? `<div class="q">${o.q}</div>` : ''}${body}<div class="msg" id="mm"></div>`, root => {
+      const mm = root.querySelector('#mm');
+      const win = () => { mm.className = 'msg ok'; mm.textContent = o.ok || '딸깍! 열렸어요.'; good(); o.onSolve(); setTimeout(closeModal, 1100); };
+      const no = (m) => { mm.className = 'msg no'; mm.textContent = m || o.no || '꿈쩍도 안 해요. 다시 생각해 봐요.'; bad(); };
+      const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
+      if (t === 'number' || t === 'text') { const inp = root.querySelector('#ans'); setTimeout(() => inp.focus(), 50); const go = () => { const v = norm(inp.value); if (!v) return; const ans = [].concat(o.answer).map(norm); ans.includes(v) ? win() : (no(o.wrong ? o.wrong(inp.value) : null), inp.select()); }; root.querySelector('#ok').onclick = go; inp.onkeydown = e => { if (e.key === 'Enter') go(); }; }
+      if (t === 'dial') { const st = o.wheels.map(() => 0); root.querySelectorAll('.dial').forEach(d => d.onclick = e => { const b = e.target.closest('button'); if (!b) return; const i = +d.dataset.i, w = o.wheels[i]; st[i] = (st[i] + +b.dataset.d + w.length) % w.length; d.querySelector('b').textContent = w[st[i]]; beep(520, .04); }); root.querySelector('#ok').onclick = () => { const v = st.map((s, i) => o.wheels[i][s]); v.join('|') === o.answer.join('|') ? win() : no(); }; }
+      if (t === 'order') { let seq = []; const sq = root.querySelector('#seq'); const draw = () => { [...sq.children].forEach((d, i) => d.textContent = seq[i] ? o.items.find(x => x.k === seq[i]).n : i + 1); root.querySelectorAll('.card').forEach(b => b.classList.toggle('used', seq.includes(b.dataset.k))); }; root.querySelector('.cards').onclick = e => { const b = e.target.closest('.card'); if (!b || seq.includes(b.dataset.k)) return; seq.push(b.dataset.k); beep(520, .05); draw(); if (seq.length === o.order.length) { if (seq.join() === o.order.join()) win(); else { no('순서가 달라요. 다시 놓아 볼까요?'); setTimeout(() => { seq = []; draw(); }, 900); } } }; root.querySelector('#rs').onclick = () => { seq = []; draw(); mm.textContent = ''; }; }
+      if (t === 'pick') { const pk = new Set(); root.querySelector('.cards').onclick = e => { const b = e.target.closest('.card'); if (!b) return; const k = b.dataset.k; pk.has(k) ? pk.delete(k) : pk.add(k); b.classList.toggle('on', pk.has(k)); beep(520, .04); }; root.querySelector('#ok').onclick = () => { const want = new Set(o.need); if (pk.size === want.size && [...pk].every(k => want.has(k))) win(); else no([...pk].some(k => !want.has(k)) ? '맞지 않는 것이 섞여 있어요.' : '아직 더 있어요!'); }; }
+      if (t === 'match') root.querySelector('#ok').onclick = () => { const v = [...root.querySelectorAll('select')].map(s => s.value === '' ? -1 : +s.value); v.every((x, i) => x === o.answer[i]) ? win() : no(v.includes(-1) ? '아직 고르지 않은 칸이 있어요.' : null); };
+      if (t === 'dir') { let seq = []; const ds = root.querySelector('#dseq'); const AR = { up: '⬆️', down: '⬇️', left: '⬅️', right: '➡️' }; const draw = () => ds.textContent = seq.map(d => AR[d]).join(' ') || '화살표를 눌러요'; draw(); root.querySelector('.dirpad').onclick = e => { const b = e.target.closest('button'); if (!b) return; seq.push(b.dataset.d); beep(520, .04); draw(); }; root.querySelector('#rs').onclick = () => { seq = []; draw(); }; root.querySelector('#ok').onclick = () => { seq.join() === o.answer.join() ? win() : (no(), seq = [], setTimeout(draw, 600)); }; }
+      if (t === 'quiz') { let i = 0; const qq = root.querySelector('#qq'), oo = root.querySelector('#oo'); const show = () => { qq.innerHTML = `${o.qs.length > 1 ? `<small>${i + 1} / ${o.qs.length}</small><br>` : ''}${o.qs[i][0]}`; oo.innerHTML = o.qs[i][1].map((x, k) => `<button type="button" data-k="${k}">${x}</button>`).join(''); }; show(); oo.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (+b.dataset.k === o.qs[i][2]) { i++; beep(880, .1); if (i === o.qs.length) win(); else { mm.className = 'msg ok'; mm.textContent = '정답! 다음 문제예요.'; show(); } } else { i = 0; no(o.qs.length > 1 ? '땡! 처음 문제부터 다시 해요.' : '땡! 다시 골라 봐요.'); show(); } }; }
+    });
+  }
+
+  /* 힌트 · 수첩 */
+  function hintTotal() { return S.hints.reduce((a, b) => a + b, 0); }
+  function showHints() { const R = cur.room, n = S.hints[cur.i], H = R.hints || [];
+    openModal(`${head('💡 ' + R.name + ' 힌트')}${H.slice(0, n).map((h, i) => `<div class="hint"><b>${i + 1}단계</b> ${h}</div>`).join('') || '<p>막히면 힌트를 열어 보세요. 단계마다 조금씩 더 알려 줘요.</p>'}${n < H.length ? `<div class="acts"><button class="big" id="more" type="button">${n + 1}단계 힌트 열기</button><span class="small">힌트를 열면 기록에 남아요 (지금까지 ${hintTotal()}개)</span></div>` : '<p class="small">이 방의 힌트를 모두 열었어요.</p>'}`, r => { const b = r.querySelector('#more'); if (b) b.onclick = () => { S.hints[cur.i]++; save(); $('hintN').textContent = hintTotal(); showHints(); }; }); }
+  function showNotes() { openModal(`${head('📒 수첩')}<p class="small">지금 방: <b>${esc(cur.room.name)}</b> (${cur.i + 1}/${RS.length}) · 힌트 ${hintTotal()}개</p>${S.notes.length ? S.notes.map(n => `<details class="nt"><summary>${n.title}</summary>${n.html}</details>`).join('') : '<p>아직 적어 둔 단서가 없어요. 방 안 물건을 조사해 보세요.</p>'}<p class="small">소지품: ${S.items.length ? S.items.map(id => itemInfo(id).e + ' ' + itemInfo(id).n).join(', ') : '없음'}</p>`); }
+  $('hintBtn').onclick = () => { if (S.started && !S.won) showHints(); };
+  $('noteBtn').onclick = () => { if (S.started) showNotes(); };
+
+  /* 기록 */
+  const loadRec = () => { try { return JSON.parse(localStorage.getItem(RKEY)) || []; } catch (e) { return []; } };
+  const score = r => r.t + r.h * 60;
+  function recTable(list, mark) { if (!list.length) return '<p class="small">아직 기록이 없어요. 첫 번째 탈출자가 되어 보세요!</p>'; return `<table class="rec"><thead><tr><th>순위</th><th>이름</th><th>시간</th><th>힌트</th><th>날짜</th></tr></thead><tbody>${list.slice().sort((a, b) => score(a) - score(b)).slice(0, 10).map((r, i) => `<tr${r === mark ? ' class="me"' : ''}><td>${i + 1}</td><td>${esc(r.n)}</td><td>${fmt(r.t)}</td><td>${r.h}</td><td>${esc(r.d)}</td></tr>`).join('')}</tbody></table><p class="small">순위 점수 = 걸린 시간 + 힌트 1개당 1분</p>`; }
+
+  function win() {
+    if (S.won) return; S.won = true; save(); try { localStorage.setItem('esc3d2-done-' + cfg.id, JSON.stringify({ end: Date.now(), t: Math.round(S.t), h: S.hints.reduce((x, y) => x + y, 0) })); localStorage.getItem('class-done-skip-' + cfg.id); } catch (e) { } good(); setTimeout(good, 350);
+    cfg.onWin && cfg.onWin(api);
+    setTimeout(() => {
+      const h = hintTotal(); const stars = h === 0 ? 3 : h <= 3 ? 2 : 1; const T = cfg.titles || ['🏆 전설의 탈출 마스터', '🕵️ 명탐정', '🔎 꼬마 탐정', '💪 끈기의 도전자']; const title = h === 0 ? T[0] : h <= 3 ? T[1] : h <= 6 ? T[2] : T[3];
+      openModal(`<h2>🎉 탈출 성공!</h2><p class="starline">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p><p style="text-align:center;font-family:Jua;font-size:22px">칭호: ${title}</p><div class="q" style="text-align:center">걸린 시간 <b>${fmt(S.t)}</b> · 쓴 힌트 <b>${h}개</b><br><small>${cfg.rooms.map((r, i) => `${r.name} ${S.hints[i]}개`).join(' · ')}</small></div>${cfg.winText || ''}
+        <div class="ansrow"><input id="nm" maxlength="10" placeholder="이름 (예: 3번 지민)"><button class="big" id="sv" type="button">기록 남기기</button></div><div id="rk">${recTable(loadRec())}</div>
+        <div class="acts"><button class="ghost" id="again" type="button">처음부터 다시</button>${cfg.homeUrl ? `<a class="ghost lnk" href="${cfg.homeUrl}">다른 방탈출 고르기</a>` : ''}</div>`, r => {
+        const nm = r.querySelector('#nm'); try { nm.value = localStorage.getItem('esc3d2-name') || ''; } catch (e) { }
+        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#rk').innerHTML = recTable(list, rec); r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; };
+        r.querySelector('#again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); };
+      });
+      paused = true;
+    }, 1600);
+  }
+
+  /* 방 이동 */
+  const fadeEl = $('fade');
+  function enter(i, fromBack) {
+    cur.group.visible = false; cur = RS[i]; cur.group.visible = true; S.room = i;
+    const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1;
+    const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
+    $('roomName').textContent = `${R.name} (${i + 1}/${RS.length})`; save();
+    if (S.started && !fromBack && R.intro && !flag('intro:' + i)) { setFlag('intro:' + i); toast(R.intro, 4200); }
+  }
+  function goRoom(i, fromBack) { fadeEl.classList.add('on'); paused = true; setTimeout(() => { enter(i, fromBack); fadeEl.classList.remove('on'); paused = !S.started || S.won || $('modal').classList.contains('on'); }, 420); }
+
+  const api = { THREE, M, ctex, get S() { return S; }, get refs() { return cur.refs; }, refsOf: i => RS[i].refs, get sel() { return sel; }, flag, setFlag, has, give, take, note, look, lock, toast, beep, good, bad, openModal, closeModal, head, win, goRoom: i => goRoom(i, i < cur.i), next: () => goRoom(cur.i + 1), back: () => goRoom(cur.i - 1, true), done: id => setFlag('done:' + id), wrongItem: () => toast('여기에는 쓸 수 없는 물건이에요.', 1800) };
+
+  /* 입력 */
+  addEventListener('keydown', e => { if ($('modal').classList.contains('on')) { if (e.key === 'Escape') closeModal(); return; } const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); } if (k === 'e' || k === 'enter' || k === ' ') { doAct(); e.preventDefault(); } if (k === 'v') toggleView(); });
+  addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  const ptr = new Map(), cv = $('c');
+  cv.addEventListener('pointerdown', e => { if (paused) return; cv.setPointerCapture(e.pointerId); const joy = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, joy, moved: 0 }); if (joy) { const j = $('joy'); j.style.display = 'block'; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.firstElementChild.style.transform = ''; } });
+  cv.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p || paused) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy); if (p.joy) { let vx = e.clientX - p.sx, vy = e.clientY - p.sy; const l = Math.hypot(vx, vy), m = 50; if (l > m) { vx *= m / l; vy *= m / l; } mv.x = vx / m; mv.y = vy / m; $('joy').firstElementChild.style.transform = `translate(${vx}px,${vy}px)`; } else { const k = e.pointerType === 'mouse' ? .0042 : .006; S.yaw -= dx * k; S.pitch = Math.max(-1.1, Math.min(.9, S.pitch - dy * k)); } });
+  const up = e => { const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId); if (p.joy) { mv.x = mv.y = 0; $('joy').style.display = 'none'; } else if (p.moved < 10) tapPick(e.clientX, e.clientY); };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
+  function tapPick(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(cur.pickables, false)[0]; if (!h) return; const it = cur.inter[h.object.userData.oid]; if (Math.hypot(S.x - it.pt[0], S.z - it.pt[1]) < it.range + 1.3) run(it.id); else toast('조금 더 가까이 가 볼까요?', 1500); }
+  function run(id) { const f = cur.room.objects[id]; if (!f) return; const used = sel; f(api, used); }
+  let target = null; const doAct = () => { if (!paused && target) run(target.id); }; $('act').onclick = doAct;
+  let third = false; function toggleView() { third = !third; hero.visible = third && !useAv; avatar.visible = third && useAv; $('viewBtn').textContent = third ? '👀3' : '👀'; $('cross').style.display = third ? 'none' : ''; } $('viewBtn').onclick = toggleView;
+
+  /* 시작 화면 */
+  if (AVB) {
+    const opts = [...(myLook ? [['me', '내 캐릭터', myLook]] : []), ...PRESETS, ['hero', '3D 탐험가', null]];
+    let pick = null; try { pick = localStorage.getItem('esc3d2-char'); } catch (e) { } if (!opts.some(o => o[0] === pick)) pick = opts[0][0];
+    const thumb = look => look ? `<span class="avt">${avLayers(look, 'f').map(s => `<img src="${s}" alt="">`).join('')}</span>` : '<span class="avt e">🧑‍🚀</span>';
+    $('introActs').insertAdjacentHTML('beforebegin', `<div class="chars"><b>🎭 캐릭터 고르기</b>${myLook ? '' : '<small>학급 모음집에서 「내 캐릭터」를 꾸미면 여기서도 그 모습으로 놀 수 있어요!</small>'}<div class="clist">${opts.map(([id, n, look]) => `<button type="button" class="ch${id === pick ? ' on' : ''}" data-id="${id}">${thumb(look)}<span>${esc(n)}</span></button>`).join('')}</div></div>`);
+    document.querySelectorAll('.ch').forEach(b => b.onclick = () => { pick = b.dataset.id; document.querySelectorAll('.ch').forEach(x => x.classList.toggle('on', x === b)); try { localStorage.setItem('esc3d2-char', pick); } catch (e) { } beep(700, .05); });
+    window.__pickChar = () => pick;
+  }
+  $('introRec').innerHTML = `<details class="nt"><summary>🏆 이 기기 기록 보기</summary>${recTable(loadRec())}</details>`;
+  const sb = $('startBtn'); sb.disabled = false; sb.textContent = !MLIST.length || MLIST.every(k => MODELS[k]) ? '처음부터 시작!' : '처음부터 시작! (간단 그래픽)';
+  if (saved && saved.started && !saved.won && saved.v === 1) $('introActs').insertAdjacentHTML('afterbegin', `<button class="big" id="contBtn" type="button">이어하기 (${esc(cfg.rooms[saved.room]?.name || '')} · ${fmt(saved.t)})</button>`);
+  const begin = () => { if (window.__pickChar) { const id = window.__pickChar(); applyChar(id); if (useAv && !third) toggleView(); } $('intro').classList.remove('on'); S.started = true; save(); enter(S.room, false); if (S.x != null && saved && S === saved) { } paused = false; drawInv(); $('hintN').textContent = hintTotal(); beep(660, .08); };
+  sb.onclick = () => { S = fresh(); try { localStorage.removeItem(KEY); } catch (e) { } begin(); toast(cfg.firstToast || '방 안의 물건을 조사해 단서를 찾아요!', 3600); };
+  const cb = $('contBtn'); if (cb) cb.onclick = () => { const keep = { x: saved.x, z: saved.z, yaw: saved.yaw }; S = saved; begin(); if (keep.x != null) { S.x = keep.x; S.z = keep.z; S.yaw = keep.yaw; } toast('이어서 해요! 📒 수첩에 모은 단서가 있어요.', 3000); };
+
+  /* 움직임 */
+  function clampIn(x, z, m) { const B = cur.room.bounds; if (B.type === 'circle') { const d = Math.hypot(x, z), lim = B.r - m; if (d > lim) { x *= lim / d; z *= lim / d; } } else { x = Math.max(-B.hw + m, Math.min(B.hw - m, x)); z = Math.max(-B.hd + m, Math.min(B.hd - m, z)); } return [x, z]; }
+  let walk = 0;
+  function move(dt) { let f = 0, s = 0; if (keys.has('w') || keys.has('arrowup')) f++; if (keys.has('s') || keys.has('arrowdown')) f--; if (keys.has('d') || keys.has('arrowright')) s++; if (keys.has('a') || keys.has('arrowleft')) s--; f -= mv.y; s += mv.x; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), sp = cfg.speed ?? 2.5; let nx = S.x + (-sy * f + cy * s) * sp * dt, nz = S.z + (-cy * f - sy * s) * sp * dt; for (const c of cur.colliders) { const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), m = c.r + PR; if (d < m && d > 1e-4) { nx = c.x + dx / d * m; nz = c.z + dz / d * m; } } [nx, nz] = clampIn(nx, nz, .5); S.x = nx; S.z = nz; walk = Math.min(1, l); }
+  function findTarget() { let best = null, bd = 1e9; const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); for (const id in cur.inter) { const it = cur.inter[id]; const dx = it.pt[0] - S.x, dz = it.pt[1] - S.z, d = Math.hypot(dx, dz); if (d > it.range) continue; if (d > .6 && (dx * fx + dz * fz) / (d || 1) < .35) continue; if (d < bd) { bd = d; best = it; } } return best; }
+
+  const clock = new THREE.Clock(), tmp = new THREE.Vector3(); let saveT = 0;
+  function frame() {
+    const dt = Math.min(clock.getDelta(), .05), tt = clock.elapsedTime;
+    if (!paused) { S.t += dt; move(dt); $('clock').textContent = fmt(S.t); saveT += dt; if (saveT > 3) { saveT = 0; save(); } } else walk = 0;
+    const tg = S.started && !paused ? findTarget() : null; if (tg !== target) { target = tg; $('act').classList.toggle('show', !!tg); }
+    if (tg) $('act').textContent = sel ? `${itemInfo(sel).e} ${tg.label}에 쓰기` : `🔍 ${tg.label}`;
+    if (S.x != null) {
+      if (third && useAv) { idleT = walk > .1 ? 0 : idleT + dt; const tx = idleT > .5 ? avTex.f : avTex.b; if (avMat.map !== tx) { avMat.map = tx; avMat.needsUpdate = true; } avatar.position.set(S.x, Math.abs(Math.sin(tt * 10)) * .06 * walk, S.z); avatar.rotation.y = S.yaw; avPlane.rotation.z = Math.sin(tt * 10) * .04 * walk; }
+      if (third) { hero.position.set(S.x, 0, S.z); hero.rotation.y = S.yaw; const sw = Math.sin(tt * 10) * .55 * walk; hero.userData.legs[0].rotation.x = sw; hero.userData.legs[1].rotation.x = -sw; hero.userData.arms[0].rotation.x = -sw * .8; hero.userData.arms[1].rotation.x = sw * .8; hero.position.y = Math.abs(Math.sin(tt * 10)) * .03 * walk; if (hero.userData.head) hero.userData.head.rotation.z = Math.sin(tt * 1.3) * .04; const bx = Math.sin(S.yaw), bz = Math.cos(S.yaw); const [cx, cz] = clampIn(S.x + bx * 2.4, S.z + bz * 2.4, .3); camera.position.set(cx, 1.75 - S.pitch * 1.2, cz); camera.lookAt(S.x - bx * .8, 1.25 + S.pitch * 1.6, S.z - bz * .8); }
+      else { camera.position.set(S.x, (cfg.eye ?? 1.45) + Math.sin(tt * 9) * .025 * walk, S.z); camera.rotation.set(S.pitch || 0, S.yaw, 0); }
+    }
+    const tOn = sel === 'torch' || sel === 'uv'; torch.intensity = tOn ? 40 : 0; torch.color.set(sel === 'uv' ? 0x9b6bff : 0xfff2cc); if (tOn) { torch.position.copy(camera.position); camera.getWorldDirection(tmp); torch.target.position.copy(camera.position).addScaledVector(tmp, 4); }
+    for (const [id, sp] of cur.sparks) { sp.visible = !flag('done:' + id) && !flag(id) && !flag(id + cur.i); sp.position.y = sp.userData.base + Math.sin(tt * 2.4 + sp.position.x) * .07; const s = .36 + Math.sin(tt * 4 + sp.position.z) * .06; sp.scale.set(s, s, s); }
+    cur.room.onFrame && cur.room.onFrame(dt, tt, api);
+    renderer.render(scene, camera); requestAnimationFrame(frame);
+  }
+  enter(0, false); cur.group.visible = true; requestAnimationFrame(frame);
+  if (location.search.includes('debug')) window.__dbg = { get S() { return S; }, api, run, select: id => { sel = id; drawInv(); }, rooms: RS, get cur() { return cur.i; } };
+  return api;
+}
