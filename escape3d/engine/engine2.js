@@ -92,7 +92,15 @@ export async function runGame(cfg) {
   const avShadow = new THREE.Mesh(new THREE.CircleGeometry(.32, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .25, depthWrite: false })); avShadow.rotation.x = -Math.PI / 2; avShadow.position.y = .02; avatar.add(avShadow);
   avatar.visible = false; scene.add(avatar);
   let useAv = false, avTex = null, camT = null, camSnap = true;
-  function applyChar(id) { const look = id === 'me' ? myLook : (PRESETS.find(p => p[0] === id) || [])[2]; useAv = !!(AVB && look); if (useAv) avTex = { f: avCanvas(look, 'f'), b: avCanvas(look, 'b') }; }
+  /* 학급 캐릭터 그림에서 머리·옷·바지·신발·피부 색을 뽑아 3D 캐릭터에 입혀요 (그림을 판으로 세우면 각도에 따라 납작해지고 다리를 움직일 수 없어서) */
+  function avgColor(src, y0, y1, x0 = 0, x1 = 1) { return new Promise(res => { const im = new Image(); im.onload = () => { try { const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 96, 96); const d = g.getImageData(Math.floor(x0 * 96), Math.floor(y0 * 96), Math.max(1, Math.floor((x1 - x0) * 96)), Math.max(1, Math.floor((y1 - y0) * 96))).data; let r = 0, gg = 0, b = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } res(n > 8 ? [r / n, gg / n, b / n] : null); } catch (e) { res(null); } }; im.onerror = () => res(null); im.src = src; }); }
+  async function tintHero(look) {
+    const L = k => look[k] ? `${AVB}${look[k]}_f.webp` : null;
+    const [hair, hood, pants, shoe] = await Promise.all([L('hd') && avgColor(L('hd'), .2, .45), L('o') && avgColor(L('o'), .45, .63, .3, .7), L('o') && avgColor(L('o'), .66, .82, .3, .7), L('s') && avgColor(L('s'), .8, .95)]);
+    const set = (name, rgb, k = 1) => { if (!rgb) return; hero.traverse(o => { if (o.isMesh && o.material && o.material.name === name && o.material.color) o.material.color.setStyle(`rgb(${Math.round(rgb[0] * k)},${Math.round(rgb[1] * k)},${Math.round(rgb[2] * k)})`); }); };
+    set('h_hair', hair); set('h_hood', hood); set('h_hood2', hood, .8); set('h_pants', pants || hood, .9); set('h_shoe', shoe);
+  }
+  function applyChar(id) { const look = id === 'me' ? myLook : (PRESETS.find(p => p[0] === id) || [])[2]; useAv = false; if (AVB && look && MODELS.hero) tintHero(look); }
   const torch = new THREE.SpotLight(0xfff2cc, 0, 9, .42, .5, 1.5); scene.add(torch); scene.add(torch.target);
 
   /* 방 만들기 */
@@ -225,7 +233,7 @@ export async function runGame(cfg) {
   $('introRec').innerHTML = `<details class="nt"><summary>🏆 이 기기 기록 보기</summary>${recTable(loadRec())}</details>`;
   const sb = $('startBtn'); sb.disabled = false; sb.textContent = !MLIST.length || MLIST.every(k => MODELS[k]) ? '처음부터 시작!' : '처음부터 시작! (간단 그래픽)';
   if (saved && saved.started && !saved.won && saved.v === 1) $('introActs').insertAdjacentHTML('afterbegin', `<button class="big" id="contBtn" type="button">이어하기 (${esc(cfg.rooms[saved.room]?.name || '')} · ${fmt(saved.t)})</button>`);
-  const begin = () => { if (window.__pickChar) { const id = window.__pickChar(); applyChar(id); if (useAv && !third) toggleView(); } $('intro').classList.remove('on'); S.started = true; save(); enter(S.room, false); if (S.x != null && saved && S === saved) { } paused = false; drawInv(); $('hintN').textContent = hintTotal(); beep(660, .08); };
+  const begin = () => { if (window.__pickChar) { const id = window.__pickChar(); applyChar(id); if (id !== 'hero' && !third) toggleView(); } $('intro').classList.remove('on'); S.started = true; save(); enter(S.room, false); if (S.x != null && saved && S === saved) { } paused = false; drawInv(); $('hintN').textContent = hintTotal(); beep(660, .08); };
   sb.onclick = () => { S = fresh(); try { localStorage.removeItem(KEY); } catch (e) { } begin(); toast(cfg.firstToast || '방 안의 물건을 조사해 단서를 찾아요!', 3600); };
   const cb = $('contBtn'); if (cb) cb.onclick = () => { const keep = { x: saved.x, z: saved.z, yaw: saved.yaw }; S = saved; begin(); if (keep.x != null) { S.x = keep.x; S.z = keep.z; S.yaw = keep.yaw; } toast('이어서 해요! 📒 수첩에 모은 단서가 있어요.', 3000); };
 
