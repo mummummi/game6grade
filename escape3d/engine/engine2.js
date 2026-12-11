@@ -99,6 +99,15 @@ export async function runGame(cfg) {
     const [hair, hood, pants, shoe] = await Promise.all([L('hd') && avgColor(L('hd'), .2, .45), L('o') && avgColor(L('o'), .45, .63, .3, .7), L('o') && avgColor(L('o'), .66, .82, .3, .7), L('s') && avgColor(L('s'), .8, .95)]);
     const set = (name, rgb, k = 1) => { if (!rgb) return; hero.traverse(o => { if (o.isMesh && o.material && o.material.name === name && o.material.color) o.material.color.setStyle(`rgb(${Math.round(rgb[0] * k)},${Math.round(rgb[1] * k)},${Math.round(rgb[2] * k)})`); }); };
     set('h_hair', hair); set('h_hood', hood); set('h_hood2', hood, .8); set('h_pants', pants || hood, .9); set('h_shoe', shoe);
+    /* 모자(h)·손에 든 것(w)·등에 멘 것(k)은 그림에서 오려 내 캐릭터 몸에 붙여요 (카메라 쪽을 보는 판이라 납작해지지 않아요) */
+    hero.children.filter(o => o.userData.avItem).forEach(o => hero.remove(o));
+    for (const k of ['k', 'w', 'h']) { if (!look[k]) continue; const im = new Image(); im.onload = () => { try {
+      const c = document.createElement('canvas'); c.width = c.height = 384; const g = c.getContext('2d'); g.drawImage(im, 0, 0, 384, 384); const d = g.getImageData(0, 0, 384, 384).data;
+      let x0 = 384, y0 = 384, x1 = -1, y1 = -1; for (let y = 0; y < 384; y += 2) for (let x = 0; x < 384; x += 2) if (d[(y * 384 + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < 0) return; x1 += 2; y1 += 2; const w = x1 - x0, h = y1 - y0; const cc = document.createElement('canvas'); cc.width = w; cc.height = h; cc.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
+      const tx = new THREE.CanvasTexture(cc); tx.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, alphaTest: .3 }));
+      const s = .0058; sp.scale.set(w * s, h * s, 1); sp.position.set(((x0 + x1) / 2 - 182) * s, (350 - (y0 + y1) / 2) * s, k === 'k' ? .22 : k === 'w' ? .15 : .3); sp.userData.avItem = true; hero.add(sp);
+    } catch (e) { } }; im.src = `${AVB}${look[k]}_b.webp`; }
   }
   function applyChar(id) { const look = id === 'me' ? myLook : (PRESETS.find(p => p[0] === id) || [])[2]; useAv = false; if (AVB && look && MODELS.hero) tintHero(look); }
   const torch = new THREE.SpotLight(0xfff2cc, 0, 9, .42, .5, 1.5); scene.add(torch); scene.add(torch.target);
