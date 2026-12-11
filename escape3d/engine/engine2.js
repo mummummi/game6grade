@@ -106,7 +106,7 @@ export async function runGame(cfg) {
       let x0 = 384, y0 = 384, x1 = -1, y1 = -1; for (let y = 0; y < 384; y += 2) for (let x = 0; x < 384; x += 2) if (d[(y * 384 + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
       if (x1 < 0) return; x1 += 2; y1 += 2; const w = x1 - x0, h = y1 - y0; const cc = document.createElement('canvas'); cc.width = w; cc.height = h; cc.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, w, h);
       const tx = new THREE.CanvasTexture(cc); tx.colorSpace = THREE.SRGBColorSpace; const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, alphaTest: .3 }));
-      const cy = (y0 + y1) / 2, s = cy < 185 ? .0058 : .0043, Y = cy < 185 ? .8 + (185 - cy) / 95 * .62 : cy < 280 ? .8 - (cy - 185) / 95 * .3 : .5 - (cy - 280) / 70 * .5; sp.scale.set(w * s, h * s, 1); sp.position.set(((x0 + x1) / 2 - 182) * .0052, Y, k === 'k' ? .22 : k === 'w' ? .15 : .3); sp.userData.avItem = true; hero.add(sp);
+      const cx = (x0 + x1) / 2 - 192; let s, X, Y, Z; if (k === 'h') { s = .0034; X = cx * s; Y = 1.36 + (h * s) * .15; Z = .08; } else if (k === 'w') { s = .0032; X = (cx < 0 ? -1 : 1) * .34; Y = .5 + h * s / 2; Z = .05; } else { s = .0036; X = cx * s; Y = .8; Z = .3; } sp.scale.set(w * s, h * s, 1); sp.position.set(X, Y, Z); sp.userData.avItem = true; hero.add(sp);
     } catch (e) { } }; im.src = `${AVB}${look[k]}_b.webp`; }
   }
   function applyChar(id) { const look = id === 'me' ? myLook : (PRESETS.find(p => p[0] === id) || [])[2]; useAv = false; if (AVB && look && MODELS.hero) tintHero(look); }
