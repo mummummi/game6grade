@@ -114,7 +114,7 @@ export async function runGame(cfg) {
     }
   }
   let avItemsP = null;
-  function loadAvItems() { if (!avItemsP) { const hb = cfg.heroBase || '../engine/models/'; avItemsP = new Promise(res => new GLTFLoader().load(`${hb}avitems.glb`, g => res(g.scene), undefined, () => res(null))); } return avItemsP; }
+  function loadAvItems() { if (!avItemsP) { const hb = cfg.heroBase || '../engine/models/'; avItemsP = new Promise(res => new GLTFLoader().load(`${hb}avitems.glb?v=2`, g => res(g.scene), undefined, () => res(null))); } return avItemsP; }
   function applyChar(id) { const look = id === 'me' ? myLook : (PRESETS.find(p => p[0] === id) || [])[2]; useAv = false; if (AVB && look && MODELS.hero) tintHero(look); }
   const torch = new THREE.SpotLight(0xfff2cc, 0, 9, .42, .5, 1.5); scene.add(torch); scene.add(torch.target);
 
