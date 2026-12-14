@@ -10,7 +10,12 @@ const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const rnd = (a, b) => a + Math.random() * (b - a);
 export function ctex(w, h, draw, rep) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (rep) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep[0], rep[1]); } return t; }
-export const M = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .7, metalness: o.m ?? 0, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 });
+/* 화질: 터치 기기(태블릿)는 기본 '부드럽게'(low) — 저장된 선택이 있으면 그걸 따라요 */
+const QK = 'esc3d2-q'; const TOUCHDEV = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
+let QSAVED = null; try { QSAVED = localStorage.getItem(QK); } catch (e) { }
+export const LOWQ = QSAVED === 'low' || (QSAVED !== 'high' && TOUCHDEV);
+const toLambert = m => { if (!m || !m.isMeshStandardMaterial) return m; const n = new THREE.MeshLambertMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, emissiveMap: m.emissiveMap, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, alphaMap: m.alphaMap, vertexColors: m.vertexColors, depthWrite: m.depthWrite }); n.name = m.name; n.userData = m.userData; return n; };
+export const M = (c, o = {}) => LOWQ ? new THREE.MeshLambertMaterial({ color: c, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 }) : (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .7, metalness: o.m ?? 0, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 });
 export const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 export const cyl = (rt, rb, h, m, s = 24) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), m);
 export const sph = (r, m, s = 24) => new THREE.Mesh(new THREE.SphereGeometry(r, s, Math.max(8, s * .66 | 0)), m);
@@ -35,7 +40,7 @@ function shell(cfg) {
   document.body.insertAdjacentHTML('beforeend', `
 <canvas id="c"></canvas><div id="fade"></div>
 <div class="hud"><div class="ttl"><b>${cfg.emoji} ${esc(cfg.title)}</b><span><span id="roomName"></span> · <span id="clock">00:00</span></span></div>
- <div class="hudr">${cfg.homeUrl ? `<a class="sbtn home" href="${cfg.homeUrl}" aria-label="모음집 홈으로" title="모음집 홈으로 (진행 상황은 저장돼요)">🏠</a>` : ''}<button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn" id="viewBtn" type="button" aria-label="시점 바꾸기">👀</button></div></div>
+ <div class="hudr">${cfg.homeUrl ? `<a class="sbtn home" href="${cfg.homeUrl}" aria-label="모음집 홈으로" title="모음집 홈으로 (진행 상황은 저장돼요)">🏠</a>` : ''}<button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn" id="viewBtn" type="button" aria-label="시점 바꾸기">👀</button><button class="sbtn" id="qBtn" type="button" aria-label="화질 바꾸기" title="화질 바꾸기">${LOWQ ? '⚡' : '✨'}</button></div></div>
 <div class="cross" id="cross"></div><div class="joy" id="joy"><i></i></div>
 <div class="ctrl"><button id="act" type="button">조사하기</button></div>
 <div class="inv" id="inv" aria-label="소지품"></div>
@@ -52,8 +57,8 @@ export async function runGame(cfg) {
   const KEY = 'esc3d2-' + cfg.id, RKEY = 'esc3d2-rec-' + cfg.id;
   const isTouch = matchMedia('(pointer:coarse)').matches;
   const PR = .3;
-  const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, isTouch ? 1.5 : 2));
+  const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: !LOWQ, powerPreference: 'high-performance', precision: LOWQ ? 'mediump' : 'highp' });
+  let PRX = LOWQ ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, isTouch ? 1.5 : 2); renderer.setPixelRatio(PRX);
   renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(70, 1, .05, 80); camera.rotation.order = 'YXZ';
@@ -64,7 +69,7 @@ export async function runGame(cfg) {
   const MODELS = {}; const MLIST = [...new Set(cfg.rooms.flatMap(r => r.models || []))];
   { const ld = new GLTFLoader(); let n = 0; const sb = $('startBtn'); const base = cfg.modelBase || 'models/';
     const heroBase = cfg.heroBase || '../engine/models/'; const ALL = [...MLIST, 'hero'];
-    await Promise.all(ALL.map(k => new Promise(res => { const bs = k === 'hero' ? heroBase : base; const ok = g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh && o.material) o.material = o.material.clone(); }); n++; sb.textContent = `3D 소품 불러오는 중… ${n}/${ALL.length}`; res(); }, fail = () => { n++; res(); };
+    await Promise.all(ALL.map(k => new Promise(res => { const bs = k === 'hero' ? heroBase : base; const ok = g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh && o.material) o.material = LOWQ ? (Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material)) : o.material.clone(); }); n++; sb.textContent = `3D 소품 불러오는 중… ${n}/${ALL.length}`; res(); }, fail = () => { n++; res(); };
       ld.load(`${bs}${k}.glb`, ok, undefined, () => { import(new URL(`${bs}${k}.glb.js`, location.href).href).then(m => { const s = atob(m.default), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); ld.parse(u.buffer, '', ok, fail); }).catch(fail); }); }))); }
   const MD = k => { if (!MODELS[k]) return null; const c = MODELS[k].clone(true); c.traverse(o => { if (o.isMesh && o.material) o.material = o.material.clone(); }); return c; };
 
@@ -251,6 +256,7 @@ export async function runGame(cfg) {
   function tapPick(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(cur.pickables, false)[0]; if (!h) return; const it = cur.inter[h.object.userData.oid]; if (Math.hypot(S.x - it.pt[0], S.z - it.pt[1]) < it.range + 1.3) run(it.id); else toast('조금 더 가까이 가 볼까요?', 1500); }
   function run(id) { const f = cur.room.objects[id]; if (!f) return; const used = sel; f(api, used); }
   let target = null; const doAct = () => { if (!paused && target) run(target.id); }; $('act').onclick = doAct;
+  { const qb = $('qBtn'); if (qb) qb.onclick = () => { try { localStorage.setItem(QK, LOWQ ? 'high' : 'low'); } catch (e) { } try { save(); } catch (e) { } toast(LOWQ ? '✨ 선명하게 모드로 바꿔요…' : '⚡ 부드럽게 모드로 바꿔요…', 1200); setTimeout(() => location.reload(), 700); }; }
   let third = false; function toggleView() { third = !third; camSnap = true; hero.visible = third && !useAv; avatar.visible = third && useAv; $('viewBtn').textContent = third ? '👀3' : '👀'; $('cross').style.display = third ? 'none' : ''; } $('viewBtn').onclick = toggleView;
 
   /* 시작 화면 */
@@ -276,6 +282,7 @@ export async function runGame(cfg) {
   function findTarget() { let best = null, bd = 1e9; const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); for (const id in cur.inter) { const it = cur.inter[id]; const dx = it.pt[0] - S.x, dz = it.pt[1] - S.z, d = Math.hypot(dx, dz); if (d > it.range) continue; if (d > .6 && (dx * fx + dz * fz) / (d || 1) < .35) continue; if (d < bd) { bd = d; best = it; } } return best; }
 
   const clock = new THREE.Clock(), tmp = new THREE.Vector3(); let saveT = 0;
+  let fpsN = 0, fpsT = 0, lowTip = 0;
   function frame() {
     const dt = Math.min(clock.getDelta(), .05), tt = clock.elapsedTime;
     if (!paused) { S.t += dt; move(dt); $('clock').textContent = fmt(S.t); saveT += dt; if (saveT > 3) { saveT = 0; save(); } } else walk = 0;
@@ -290,6 +297,7 @@ export async function runGame(cfg) {
     const tOn = sel === 'torch' || sel === 'uv'; torch.intensity = tOn ? 40 : 0; torch.color.set(sel === 'uv' ? 0x9b6bff : 0xfff2cc); if (tOn) { torch.position.copy(camera.position); camera.getWorldDirection(tmp); torch.target.position.copy(camera.position).addScaledVector(tmp, 4); }
     for (const [id, sp] of cur.sparks) { sp.visible = !flag('done:' + id) && !flag(id) && !flag(id + cur.i); sp.position.y = sp.userData.base + Math.sin(tt * 2.4 + sp.position.x) * .07; const s = .36 + Math.sin(tt * 4 + sp.position.z) * .06; sp.scale.set(s, s, s); }
     cur.room.onFrame && cur.room.onFrame(dt, tt, api);
+    if (!paused && S.started && !document.hidden) { const nw = performance.now(); if (!fpsT) fpsT = nw; fpsN++; if (nw - fpsT > 4000) { const fps = fpsN * 1000 / (nw - fpsT); fpsN = 0; fpsT = nw; if (fps < 26 && PRX > .62) { PRX = Math.max(.6, PRX - .15); renderer.setPixelRatio(PRX); resize(); if (!LOWQ && !lowTip) { lowTip = 1; toast('화면이 버벅이면 오른쪽 위 ✨ 버튼을 눌러 ⚡ 부드럽게 모드로 바꿔 보세요.', 3200); } } } }
     renderer.render(scene, camera); requestAnimationFrame(frame);
   }
   enter(0, false); cur.group.visible = true; requestAnimationFrame(frame);
