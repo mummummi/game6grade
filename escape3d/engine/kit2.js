@@ -140,3 +140,6 @@ export function camApply(r, a, cam, lift = 0) {
   else r.cam = undefined;
   if (lift) { if (C) C.position.y += lift; for (const h of heroesOf(r)) if (h.visible) h.position.y += lift; }
 }
+/* 블렌더로 만든 불꽃(flame.glb)을 놓아요. 모델이 없으면 빛 스프라이트로 대신해요. 정면(+z)이 늘 카메라를 보도록 flameStep에서 돌려요. */
+export function flameAt(c, P, x, y, z, s = 1) { const m = c.MD ? c.MD('flame') : null; const g = m || sprite(c, glowTex(c, '255,150,40'), s * 1.2, .95); if (m) { g.traverse(o => { if (o.isMesh) { o.castShadow = false; if (o.material) o.material.toneMapped = false; } }); } g.position.set(x, y, z); P.add(g); return { g, s, x, y, z, o: rr() * 9, mesh: !!m }; }
+export function flameStep(F, tt, cam, k = 1) { const f = 1 + Math.sin(tt * 11 + F.o) * .08 + Math.sin(tt * 17 + F.o * 2) * .05; if (F.mesh) { F.g.scale.set(F.s * (2 - f) * k, F.s * f * k, F.s * k); if (cam) { const p = cam.getWorldPosition ? cam.getWorldPosition(new cam.position.constructor()) : cam.position; const w = F.g.parent ? F.g.parent.worldToLocal(p.clone()) : p; F.g.rotation.y = Math.atan2(w.x - F.g.position.x, w.z - F.g.position.z); } } else { F.g.scale.setScalar(F.s * 1.2 * f * k); } F.g.visible = k > .02; }
