@@ -69,8 +69,8 @@ export async function runGame(cfg) {
   const MD = k => { if (!MODELS[k]) return null; const c = MODELS[k].clone(true); c.traverse(o => { if (o.isMesh && o.material) o.material = o.material.clone(); }); return c; };
 
   /* 상태 (이어하기 저장) */
-  const fresh = () => ({ v: 1, room: 0, flags: {}, items: [], notes: [], hints: cfg.rooms.map(() => 0), t: 0, started: false, won: false, x: null, z: null, yaw: 0 });
-  let S = fresh(); let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { }
+  const fresh = () => ({ v: cfg.saveVer || 1, room: 0, flags: {}, items: [], notes: [], hints: cfg.rooms.map(() => 0), t: 0, started: false, won: false, x: null, z: null, yaw: 0 });
+  let S = fresh(); let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (saved && (saved.v || 1) !== (cfg.saveVer || 1)) saved = null;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
   let sel = null;
 
