@@ -42,7 +42,7 @@ const room1 = {
   build(c) {
     const { THREE, M, box, cyl, sph, at, col, obj } = c; const P = c.scene; setSeed(6101);
     const r = { P, camR: c.camera }; const S = new THREE.Group(); const H = 7.2;
-    P.add(new THREE.HemisphereLight(0xffe2c0, 0x20182a, .55)); P.add(new THREE.AmbientLight(0x4a4060, .3));
+    P.add(new THREE.HemisphereLight(0xffe2c0, 0x3a2a3a, .85)); P.add(new THREE.AmbientLight(0x6a5a80, .4)); for (const [x, z] of [[-3, -1.5], [3, 2]]) { const L = new THREE.PointLight(0xffd9a0, 10, 14, 1.3); L.position.set(x, 5.6, z); P.add(L); }
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(17.2, 13.2), M(0xffffff, { r: .6, map: plankTex(c, [4, 3], [120, 78, 48], { n: 8 }) })); fl.rotation.x = -Math.PI / 2; S.add(fl);
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), M(0xffffff, { r: 1, map: c.ctex(256, 170, (g, w, h) => { g.fillStyle = '#5a1e2a'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d8a84a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.fillStyle = '#d8a84a'; for (let i = 0; i < 9; i++) { const x = 30 + i * 25, y = 85 + Math.sin(i) * 30; g.beginPath(); for (let k = 0; k < 10; k++) { const an = k * Math.PI / 5 - Math.PI / 2, q = k % 2 ? 4 : 9; g.lineTo(x + Math.cos(an) * q, y + Math.sin(an) * q); } g.fill(); } }) })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, .01, .6); S.add(rug);
     const wW = M(0xffffff, { r: .85, map: woodWall(c, [6, 1]) }), wB = M(0xffffff, { r: .9, map: c.ctex(256, 256, (g, w, h) => { g.fillStyle = '#1e2a4a'; g.fillRect(0, 0, w, h); g.fillStyle = 'rgba(255,214,120,.5)'; for (let i = 0; i < 26; i++) { const x = rr() * w, y = rr() * h; g.beginPath(); g.arc(x, y, 1.5 + rr() * 2, 0, 7); g.fill(); } }, [5, 2]) });
