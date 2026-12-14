@@ -193,7 +193,7 @@ const room2 = {
 
 /* ===================== 방 3: 파라오의 방 ===================== */
 const room3 = {
-  id: 'pharaoh', name: '파라오의 방',
+  id: 'pharaoh', far: 600, name: '파라오의 방',
   bounds: { type: 'rect', hw: 9.6, hd: 9.6 },
   start: { x: 0, z: 8.2, yaw: 0 },
   bg: 0x0e0a06, exposure: 1.2, models: [], decoys: ['rocks', 'anubis', 'boat'],

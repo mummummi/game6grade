@@ -222,7 +222,7 @@ const room2 = {
 /* ===================== 방 3: 로봇 창고 ===================== */
 const RX = 0, RZ = -6.0;
 const room3 = {
-  id: 'hangar', name: '로봇 창고',
+  id: 'hangar', far: 600, name: '로봇 창고',
   bounds: { type: 'rect', hw: 14.0, hd: 10.0 },
   start: { x: 9.6, z: 8.4, yaw: .75 },
   bg: 0x0e1218, exposure: 1.15, models: [], decoys: ['fork', 'crane', 'bigdoor'],

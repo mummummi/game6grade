@@ -235,7 +235,7 @@ export async function runGame(cfg) {
   const fadeEl = $('fade');
   function enter(i, fromBack) {
     cur.group.visible = false; cur = RS[i]; cur.group.visible = true; S.room = i;
-    const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1;
+    const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1; camera.far = R.far ?? 80; camera.updateProjectionMatrix();
     camSnap = true; const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
     $('roomName').textContent = `${R.name} (${i + 1}/${RS.length})`; save();
     if (S.started && !fromBack && R.intro && !flag('intro:' + i)) { setFlag('intro:' + i); toast(R.intro, 4200); }
