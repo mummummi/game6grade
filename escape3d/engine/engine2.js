@@ -151,7 +151,24 @@ export async function runGame(cfg) {
   let toastT = 0; function toast(s, ms = 2600) { const t = $('toast'); t.innerHTML = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
   const keys = new Set(), mv = { x: 0, y: 0 };
   let paused = true;
-  function openModal(html, mount) { $('mbox').innerHTML = html; $('modal').classList.add('on'); paused = true; mv.x = mv.y = 0; keys.clear(); const x = $('mbox').querySelector('.x'); if (x) x.onclick = closeModal; mount && mount($('mbox')); }
+  function openModal(html, mount) { $('mbox').innerHTML = html; $('modal').classList.add('on'); paused = true; mv.x = mv.y = 0; keys.clear(); const x = $('mbox').querySelector('.x'); if (x) x.onclick = closeModal; mount && mount($('mbox')); addZoom($('mbox')); }
+  function addZoom(box) {
+    requestAnimationFrame(() => box.querySelectorAll('svg, img, canvas').forEach(el => {
+      if (el.closest('.zw, button, .card, label, .dial')) return; const r = el.getBoundingClientRect(); if (r.width < 140 || r.height < 70) return;
+      const wrap = document.createElement('div'); wrap.className = 'zw'; el.parentNode.insertBefore(wrap, el); wrap.appendChild(el);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'zbtn'; b.textContent = '🔍 크게 보기'; wrap.appendChild(b);
+      const go = e => { e.preventDefault(); e.stopPropagation(); openZoom(el); }; b.onclick = go; el.style.cursor = 'zoom-in'; el.addEventListener('click', go);
+    }));
+  }
+  function openZoom(el) {
+    let z = document.getElementById('zoomv'); if (!z) { z = document.createElement('div'); z.id = 'zoomv'; z.innerHTML = '<div class="zbar"><button type="button" data-z="-1">－</button><button type="button" data-z="1">＋</button><button type="button" class="zx">✕ 닫기</button></div><div class="zin"></div>'; document.body.appendChild(z);
+      z.querySelector('.zx').onclick = () => z.classList.remove('on'); z.querySelectorAll('[data-z]').forEach(b => b.onclick = () => { z.k = Math.min(4, Math.max(1, (z.k || 1) + (+b.dataset.z) * .5)); const zc = z.querySelector('.zc'); if (z.k === 1) { zc.style.width = zc.style.height = zc.style.maxWidth = ''; } else { zc.style.width = (z.k * 100) + '%'; zc.style.height = 'auto'; zc.style.maxWidth = 'none'; } });
+      z.querySelector('.zin').addEventListener('click', e => { if (e.target.classList.contains('zin')) z.classList.remove('on'); }); }
+    const c = el.cloneNode(true); c.classList.add('zc'); c.style.cssText = 'display:block;margin:auto;cursor:default';
+    if (c.tagName === 'CANVAS') c.getContext('2d').drawImage(el, 0, 0);
+    if (c.tagName === 'svg') { c.removeAttribute('width'); c.removeAttribute('height'); }
+    const zin = z.querySelector('.zin'); zin.innerHTML = ''; zin.appendChild(c); z.k = 1; z.classList.add('on');
+  }
   function closeModal() { $('modal').classList.remove('on'); paused = !S.started || S.won; }
   const head = t => `<h2><span>${t}</span><button class="x" type="button" aria-label="닫기">✕</button></h2>`;
   function look(title, html, noteId) { if (noteId) note(noteId, title, html); openModal(`${head(title)}${html}${noteId ? '<p class="small">📒 수첩에 적어 두었어요.</p>' : ''}`); }
