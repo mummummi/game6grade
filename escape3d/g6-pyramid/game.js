@@ -196,12 +196,12 @@ const room3 = {
   id: 'pharaoh', name: '파라오의 방',
   bounds: { type: 'rect', hw: 9.6, hd: 9.6 },
   start: { x: 0, z: 8.2, yaw: 0 },
-  bg: 0x0e0a06, exposure: 1.2, models: ['sarcophagus'], decoys: ['rocks', 'anubis', 'boat'],
+  bg: 0x0e0a06, exposure: 1.2, models: [], decoys: ['rocks', 'anubis', 'boat'],
   sparkY: { coffin: 2.4, rope: 2.4, rocks: 1.6, anubis: 3.2, boat: 1.6, back: 2.8 },
   intro: '👑 <b>파라오의 방</b><br>천장 가득 금빛 별이 그려진 거대한 방! 계단 위에 <b>황금 관</b>이 놓여 있어요. 풍뎅이 세 마리를 끼우면 탈출 통로가 열린대요.',
   hints: ['동쪽 <b>밧줄 기둥</b>에서 마지막 풍뎅이를 찾아요. 풍뎅이 세 마리를 모으면 <b>황금 관</b>으로!', '밧줄 문제는 소수의 나눗셈이에요. 황금 관에는 그림 순서대로 풍뎅이 배의 숫자를 넣어요. 소지품을 눌러 숫자를 확인해요.', '7.2 ÷ 0.9 = <b>8</b>. 관: 💛 5 · 💚 2 · 💙 7 → <b>527</b>.'],
   build(c) {
-    const { THREE, M, box, cyl, sph, at, col, obj, MD, byName } = c; const P = c.scene; setSeed(7301);
+    const { THREE, M, box, cyl, sph, at, col, obj } = c; const P = c.scene; setSeed(7301);
     const r = { P, camR: c.camera }; const S = new THREE.Group(); const H = 9;
     P.add(new THREE.HemisphereLight(0xffe0a0, 0x2a1a08, .5)); P.add(new THREE.AmbientLight(0x5a4020, .35));
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(20, 20), M(0xffffff, { r: .95, map: sandTex(c, '#b8924c', '#9c7a3a', [5, 5]) })); fl.rotation.x = -Math.PI / 2; S.add(fl);
@@ -212,8 +212,8 @@ const room3 = {
     for (const [x, z, ry] of [[-9.95, -3, Math.PI / 2], [9.95, -3, -Math.PI / 2], [-9.95, 5, Math.PI / 2], [9.95, 5, -Math.PI / 2]]) { wallTorch(c, S, x, z, ry); torchFx(c, P, x + Math.sign(-x) * .2, 2.85, z, true); }
     /* 계단과 황금 관 */
     for (let i = 0; i < 3; i++) S.add(at(box(7 - i * 1.4, .3, 5.2 - i * 1.0, M(0xc9a463, { r: .9 })), 0, .15 + i * .3, -3.6));
-    const cf = new THREE.Group(); cf.position.set(0, .9, -3.6); P.add(cf); let sc = MD('sarcophagus'); r.lid = null; if (sc) { r.lid = byName(sc, 'sc_lid'); sc.scale.setScalar(1.6); cf.add(sc); } else { cf.add(at(box(1.1, .8, 2.6, M(0xe0b03a, { m: .8, r: .3 })), 0, .4, 0)); r.lid = at(box(1.15, .2, 2.65, M(0xffd54f, { m: .8, r: .3 })), 0, .9, 0); cf.add(r.lid); }
-    const plate = label(c, .9, .26, '💛 💚 💙', '#3a2a12', '#ffffff', 40); plate.position.set(0, .5, 1.75); cf.add(plate);
+    const cf = new THREE.Group(); cf.position.set(0, .9, -3.6); P.add(cf); { const gold = M(0xe0b03a, { m: .75, r: .3 }), gold2 = M(0xffd54f, { m: .8, r: .25 }), blue = M(0x1e4f9c, { r: .5 }), dark = M(0x2a1c0a, { r: .9 }); cf.add(at(box(1.6, .2, 3.4, dark), 0, .1, 0)); cf.add(at(box(1.3, .9, 3.0, gold), 0, .65, 0)); for (let i = 0; i < 5; i++) cf.add(at(box(1.32, .06, .04, blue), 0, .65, -1.2 + i * .6)); cf.add(at(box(.3, .3, .02, M(0x43a047, { e: 0x2e7d32, ei: .3 })), 0, .65, 1.51)); r.lid = new THREE.Group(); r.lid.position.y = 1.1; cf.add(r.lid); r.lid.add(at(box(1.34, .22, 3.04, gold2), 0, 0, 0)); const body = at(sph(.55, gold2, 16), 0, .18, -.2); body.scale.set(1.05, .35, 2.4); r.lid.add(body); const head = new THREE.Group(); head.position.set(0, .3, 1.05); r.lid.add(head); const nemes = at(sph(.42, blue, 16), 0, .02, 0); nemes.scale.set(1.25, .6, 1.0); head.add(nemes); for (let i = 0; i < 4; i++) head.add(at(box(.9, .03, .04, gold2), 0, .2 - i * .03, -.25 + i * .15)); const face = at(sph(.26, gold2, 14), 0, .15, .2); face.scale.set(1, .7, .9); head.add(face); for (const k of [-1, 1]) head.add(at(box(.08, .03, .02, M(0x111111)), k * .09, .25, .43)); head.add(at(box(.07, .03, .25, blue), 0, .14, .38)); const beard = at(cyl(.04, .05, .25, blue, 8), 0, .12, .5); beard.rotation.x = Math.PI / 2; head.add(beard); for (const k of [-1, 1]) { const arm = at(box(.16, .1, .9, gold), k * .22, .32, .1); arm.rotation.y = k * .5; r.lid.add(arm); } r.lid.add(at(box(.5, .04, .4, M(0xb23a2a, { r: .6 })), 0, .4, .35)); }
+    const plate = label(c, .9, .26, '💛 💚 💙', '#3a2a12', '#ffffff', 40); plate.position.set(0, .75, 1.53); cf.add(plate);
     r.glow = new THREE.PointLight(0x9cff7a, 0, 8, 1.3); r.glow.position.set(0, 2.2, -3.6); P.add(r.glow); r.seeds = []; const sT = glowTex(c, '170,255,140'); for (let i = 0; i < 18; i++) { const s = sprite(c, sT, .15, 0, false); P.add(s); r.seeds.push({ s, o: rr(), a: rr() * 6 }); }
     col(0, -3.6, 2.2); col(-1.4, -3.6, 1.6); col(1.4, -3.6, 1.6); obj('coffin', cf, [0, -.2], '황금 관', 2.8);
     /* 밧줄 기둥(동쪽) */
