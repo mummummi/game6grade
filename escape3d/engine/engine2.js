@@ -256,7 +256,7 @@ export async function runGame(cfg) {
   function tapPick(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(cur.pickables, false)[0]; if (!h) return; const it = cur.inter[h.object.userData.oid]; if (Math.hypot(S.x - it.pt[0], S.z - it.pt[1]) < it.range + 1.3) run(it.id); else toast('조금 더 가까이 가 볼까요?', 1500); }
   function run(id) { const f = cur.room.objects[id]; if (!f) return; const used = sel; f(api, used); }
   let target = null; const doAct = () => { if (!paused && target) run(target.id); }; $('act').onclick = doAct;
-  { const qb = $('qBtn'); if (qb) qb.onclick = () => { try { localStorage.setItem(QK, LOWQ ? 'high' : 'low'); } catch (e) { } try { save(); } catch (e) { } toast(LOWQ ? '✨ 선명하게 모드로 바꿔요…' : '⚡ 부드럽게 모드로 바꿔요…', 1200); setTimeout(() => location.reload(), 700); }; }
+  { const qb = $('qBtn'); if (qb) qb.onclick = () => { try { localStorage.setItem(QK, LOWQ ? 'high' : 'low'); } catch (e) { } try { save(); sessionStorage.setItem('esc3d2-resume', KEY); } catch (e) { } toast(LOWQ ? '✨ 선명하게 모드로 바꿔요…' : '⚡ 부드럽게 모드로 바꿔요…', 1200); setTimeout(() => location.reload(), 700); }; }
   let third = false; function toggleView() { third = !third; camSnap = true; hero.visible = third && !useAv; avatar.visible = third && useAv; $('viewBtn').textContent = third ? '👀3' : '👀'; $('cross').style.display = third ? 'none' : ''; } $('viewBtn').onclick = toggleView;
 
   /* 시작 화면 */
@@ -270,10 +270,11 @@ export async function runGame(cfg) {
   }
   $('introRec').innerHTML = `<details class="nt"><summary>🏆 이 기기 기록 보기</summary>${recTable(loadRec())}</details>`;
   const sb = $('startBtn'); sb.disabled = false; sb.textContent = !MLIST.length || MLIST.every(k => MODELS[k]) ? '처음부터 시작!' : '처음부터 시작! (간단 그래픽)';
-  if (saved && saved.started && !saved.won && saved.v === 1) $('introActs').insertAdjacentHTML('afterbegin', `<button class="big" id="contBtn" type="button">이어하기 (${esc(cfg.rooms[saved.room]?.name || '')} · ${fmt(saved.t)})</button>`);
+  if (saved && saved.started && !saved.won) $('introActs').insertAdjacentHTML('afterbegin', `<button class="big" id="contBtn" type="button">이어하기 (${esc(cfg.rooms[saved.room]?.name || '')} · ${fmt(saved.t)})</button>`);
   const begin = () => { if (window.__pickChar) { const id = window.__pickChar(); applyChar(id); if (id !== 'hero' && !third) toggleView(); } $('intro').classList.remove('on'); S.started = true; save(); enter(S.room, false); if (S.x != null && saved && S === saved) { } paused = false; drawInv(); $('hintN').textContent = hintTotal(); beep(660, .08); };
   sb.onclick = () => { S = fresh(); try { localStorage.removeItem(KEY); } catch (e) { } begin(); toast(cfg.firstToast || '방 안의 물건을 조사해 단서를 찾아요!', 3600); };
   const cb = $('contBtn'); if (cb) cb.onclick = () => { const keep = { x: saved.x, z: saved.z, yaw: saved.yaw }; S = saved; begin(); if (keep.x != null) { S.x = keep.x; S.z = keep.z; S.yaw = keep.yaw; } toast('이어서 해요! 📒 수첩에 모은 단서가 있어요.', 3000); };
+  { let rk = null; try { rk = sessionStorage.getItem('esc3d2-resume'); sessionStorage.removeItem('esc3d2-resume'); } catch (e) { } if (rk === KEY && cb) setTimeout(() => cb.click(), 150); }
 
   /* 움직임 */
   function clampIn(x, z, m) { const B = cur.room.bounds; if (B.type === 'circle') { const d = Math.hypot(x, z), lim = B.r - m; if (d > lim) { x *= lim / d; z *= lim / d; } } else { x = Math.max(-B.hw + m, Math.min(B.hw - m, x)); z = Math.max(-B.hd + m, Math.min(B.hd - m, z)); } return [x, z]; }
