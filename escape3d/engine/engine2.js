@@ -253,7 +253,7 @@ export async function runGame(cfg) {
   const up = e => { const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId); if (p.joy) { mv.x = mv.y = 0; $('joy').style.display = 'none'; } else if (p.moved < 10) tapPick(e.clientX, e.clientY); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
-  function tapPick(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(cur.pickables, false)[0]; if (!h) return; const it = cur.inter[h.object.userData.oid]; if (Math.hypot(S.x - it.pt[0], S.z - it.pt[1]) < it.range + 1.3) run(it.id); else toast('조금 더 가까이 가 볼까요?', 1500); }
+  function tapPick(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(cur.pickables, false)[0]; if (!h) return; const it = cur.inter[h.object.userData.oid]; if (Math.hypot(S.x - it.pt[0], S.z - it.pt[1]) < it.range + 1.3 || objDist(it, clock.elapsedTime) < 2.2) run(it.id); else toast('조금 더 가까이 가 볼까요?', 1500); }
   function run(id) { const f = cur.room.objects[id]; if (!f) return; const used = sel; f(api, used); }
   let target = null; const doAct = () => { if (!paused && target) run(target.id); }; $('act').onclick = doAct;
   { const qb = $('qBtn'); if (qb) qb.onclick = () => { try { localStorage.setItem(QK, LOWQ ? 'high' : 'low'); } catch (e) { } try { save(); sessionStorage.setItem('esc3d2-resume', KEY); } catch (e) { } toast(LOWQ ? '✨ 선명하게 모드로 바꿔요…' : '⚡ 부드럽게 모드로 바꿔요…', 1200); setTimeout(() => location.reload(), 700); }; }
@@ -280,7 +280,14 @@ export async function runGame(cfg) {
   function clampIn(x, z, m) { const B = cur.room.bounds; if (B.type === 'circle') { const d = Math.hypot(x, z), lim = B.r - m; if (d > lim) { x *= lim / d; z *= lim / d; } } else { x = Math.max(-B.hw + m, Math.min(B.hw - m, x)); z = Math.max(-B.hd + m, Math.min(B.hd - m, z)); } return [x, z]; }
   let walk = 0;
   function move(dt) { let f = 0, s = 0; if (keys.has('w') || keys.has('arrowup')) f++; if (keys.has('s') || keys.has('arrowdown')) f--; if (keys.has('d') || keys.has('arrowright')) s++; if (keys.has('a') || keys.has('arrowleft')) s--; f -= mv.y; s += mv.x; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), sp = cfg.speed ?? 2.5; let nx = S.x + (-sy * f + cy * s) * sp * dt, nz = S.z + (-cy * f - sy * s) * sp * dt; for (const c of cur.colliders) { const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), m = c.r + PR; if (d < m && d > 1e-4) { nx = c.x + dx / d * m; nz = c.z + dz / d * m; } } [nx, nz] = clampIn(nx, nz, .5); S.x = nx; S.z = nz; walk = Math.min(1, l); }
-  function findTarget() { let best = null, bd = 1e9; const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); for (const id in cur.inter) { const it = cur.inter[id]; const dx = it.pt[0] - S.x, dz = it.pt[1] - S.z, d = Math.hypot(dx, dz); if (d > it.range) continue; if (d > .6 && (dx * fx + dz * fz) / (d || 1) < .35) continue; if (d < bd) { bd = d; best = it; } } return best; }
+  /* 물체 둘레 어디서든 가까이 가면 조사할 수 있게: 물체의 실제 크기(바닥 평면)를 재서 가장자리까지의 거리도 봐요 */
+  const _bx = new THREE.Box3(), _bc = new THREE.Vector3(); let _bt = -1;
+  function objFoot(it, now) { if (it._ft == null || now - it._ft > .6) { it._ft = now; _bx.setFromObject(it.g); if (_bx.isEmpty()) { it._c = null; } else { _bx.getCenter(_bc); const hx = Math.min(6, (_bx.max.x - _bx.min.x) / 2), hz = Math.min(6, (_bx.max.z - _bx.min.z) / 2); it._c = [_bc.x, _bc.z, hx, hz]; } } return it._c; }
+  function objDist(it, now) { const f = objFoot(it, now); if (!f) return 1e9; const dx = Math.max(0, Math.abs(S.x - f[0]) - f[2]), dz = Math.max(0, Math.abs(S.z - f[1]) - f[3]); return Math.hypot(dx, dz); }
+  function findTarget() { let best = null, bd = 1e9; const now = clock.elapsedTime; const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw); for (const id in cur.inter) { const it = cur.inter[id]; const dx = it.pt[0] - S.x, dz = it.pt[1] - S.z, d = Math.hypot(dx, dz); let ok = false, score = 1e9;
+      if (d <= it.range + .3 && (d < 1.0 || (dx * fx + dz * fz) / (d || 1) > -.05)) { ok = true; score = d; }
+      const od = objDist(it, now); if (od < 1.25) { const f = it._c; const ox = f[0] - S.x, oz = f[1] - S.z, ol = Math.hypot(ox, oz) || 1; if (od < .55 || (ox * fx + oz * fz) / ol > -.35) { ok = true; score = Math.min(score, od + .4); } }
+      if (ok && score < bd) { bd = score; best = it; } } return best; }
 
   const clock = new THREE.Clock(), tmp = new THREE.Vector3(); let saveT = 0;
   let fpsN = 0, fpsT = 0, lowTip = 0, jumpV = 0, jumpY = 0;
