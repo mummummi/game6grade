@@ -101,3 +101,8 @@ details.nt summary{cursor:pointer;font-family:Jua;color:var(--gold)}
 @media (orientation:landscape){#zoomv .zc{width:auto;max-width:96vw;height:calc(100vh - 90px)}}
 
 #jumpBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;width:64px;height:64px;border-radius:50%;background:var(--panel);border:2px solid var(--line);color:#fff;font-size:24px;line-height:1;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 rgba(0,0,0,.35)}#jumpBtn small{font-size:11px;margin-top:2px}#jumpBtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.35)}
+
+.sbtn.two{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05;padding:0 9px}
+.sbtn.two span{font-size:15px}.sbtn.two small{font-size:10.5px;opacity:.78;margin-top:2px;font-family:'Gowun Dodum',sans-serif}
+@media(max-width:520px){.sbtn.two span{font-size:12.5px}.sbtn.two small{font-size:9px}.sbtn.two{padding:0 6px}}
+.phw{margin-top:12px;text-align:center}.phw #phl .hint{text-align:left;margin:6px 0}.phb{margin-top:6px;font-size:16px}.phb:disabled{opacity:.55}

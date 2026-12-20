@@ -13,7 +13,7 @@ export function ctex(w, h, draw, rep) { const c = document.createElement('canvas
 /* 화질: 터치 기기(태블릿)는 기본 '부드럽게'(low) — 저장된 선택이 있으면 그걸 따라요 */
 const QK = 'esc3d2-q'; const TOUCHDEV = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
 let QSAVED = null; try { QSAVED = localStorage.getItem(QK); } catch (e) { }
-export const LOWQ = QSAVED === 'low' || (QSAVED !== 'high' && TOUCHDEV);
+export const LOWQ = QSAVED !== 'high'; /* 기본은 편안하게(렉 적음), 선명하게는 직접 골라야 켜져요 */
 const toLambert = m => { if (!m || !m.isMeshStandardMaterial) return m; const n = new THREE.MeshLambertMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, emissiveMap: m.emissiveMap, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, alphaMap: m.alphaMap, vertexColors: m.vertexColors, depthWrite: m.depthWrite }); n.name = m.name; n.userData = m.userData; return n; };
 export const M = (c, o = {}) => LOWQ ? new THREE.MeshLambertMaterial({ color: c, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 }) : new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .7, metalness: o.m ?? 0, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 });
 export const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
@@ -40,7 +40,7 @@ function shell(cfg) {
   document.body.insertAdjacentHTML('beforeend', `
 <canvas id="c"></canvas><div id="fade"></div>
 <div class="hud"><div class="ttl"><b>${cfg.emoji} ${esc(cfg.title)}</b><span><span id="roomName"></span> · <span id="clock">00:00</span></span></div>
- <div class="hudr">${cfg.homeUrl ? `<a class="sbtn home" href="${cfg.homeUrl}" aria-label="모음집 홈으로" title="모음집 홈으로 (진행 상황은 저장돼요)">🏠</a>` : ''}<button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn" id="viewBtn" type="button" aria-label="시점 바꾸기">👀</button><button class="sbtn" id="qBtn" type="button" aria-label="화질 바꾸기" title="화질 바꾸기">${LOWQ ? '⚡' : '✨'}</button></div></div>
+ <div class="hudr">${cfg.homeUrl ? `<a class="sbtn home" href="${cfg.homeUrl}" aria-label="모음집 홈으로" title="모음집 홈으로 (진행 상황은 저장돼요)">🏠</a>` : ''}<button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn two" id="viewBtn" type="button" aria-label="시점 바꾸기" title="누르면 1인칭/3인칭이 바뀌어요 (V키)"><span>👀 1인칭</span><small>누르면 3인칭</small></button><button class="sbtn two" id="qBtn" type="button" aria-label="화질 바꾸기" title="누르면 화질이 바뀌어요">${LOWQ ? '<span>⚡ 편안하게</span><small>렉이 적어요</small>' : '<span>✨ 선명하게</span><small>렉 걸릴 수 있어요</small>'}</button></div></div>
 <div class="cross" id="cross"></div><div class="joy" id="joy"><i></i></div>
 <div class="ctrl"><button id="jumpBtn" type="button" aria-label="점프">⤴<small>점프</small></button><button id="act" type="button">조사하기</button></div>
 <div class="inv" id="inv" aria-label="소지품"></div>
@@ -74,7 +74,7 @@ export async function runGame(cfg) {
   const MD = k => { if (!MODELS[k]) return null; const c = MODELS[k].clone(true); c.traverse(o => { if (o.isMesh && o.material) o.material = o.material.clone(); }); return c; };
 
   /* 상태 (이어하기 저장) */
-  const fresh = () => ({ v: cfg.saveVer || 1, room: 0, flags: {}, items: [], notes: [], hints: cfg.rooms.map(() => 0), t: 0, started: false, won: false, x: null, z: null, yaw: 0 });
+  const fresh = () => ({ v: cfg.saveVer || 1, room: 0, flags: {}, items: [], notes: [], hints: cfg.rooms.map(() => 0), ph: 0, phl: {}, t: 0, started: false, won: false, x: null, z: null, yaw: 0 });
   let S = fresh(); let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (saved && (saved.v || 1) !== (cfg.saveVer || 1)) saved = null;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
   let sel = null;
@@ -178,6 +178,21 @@ export async function runGame(cfg) {
   const head = t => `<h2><span>${t}</span><button class="x" type="button" aria-label="닫기">✕</button></h2>`;
   function look(title, html, noteId) { if (noteId) note(noteId, title, html); openModal(`${head(title)}${html}${noteId ? '<p class="small">📒 수첩에 적어 두었어요.</p>' : ''}`); }
 
+  /* 문제별 힌트: 정답 정보로 단계별 힌트를 자동으로 만들어요 (o.hint가 있으면 맨 앞에) */
+  const strip = h => String(h).replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+  function hintSteps(o) { const t = o.type, H = [].concat(o.hint || []); const box = (arr, k) => arr.map((x, i) => i < k ? `<b>${esc(x)}</b>` : '□').join(' ');
+    if (t === 'number' || t === 'text') { const a = String([].concat(o.answer)[0]); const ch = [...a.replace(/\s+/g, '')]; const L = ch.length; const isNum = /^\d+$/.test(a);
+      H.push(`정답은 <b>${L}${isNum ? '자리 수' : '글자'}</b>예요. 📒 수첩에 모은 단서와 방 안의 글씨·그림을 다시 살펴봐요.`);
+      if (L === 1 && isNum) { const v = +a; H.push(`정답은 <b>${Math.max(0, v - 2)}</b>부터 <b>${v + 2}</b> 사이에 있어요.`); H.push(`정답은 <b>${Math.max(0, v - 1)}</b>, <b>${v}</b>, <b>${v + 1}</b> 중 하나예요.`); }
+      else if (L === 2) { H.push(`첫 ${isNum ? '자리' : '글자'}는 <b>${esc(ch[0])}</b>예요 → ${box(ch, 1)}`); }
+      else { const h = Math.max(1, Math.floor(L / 2)); H.push(`앞부분은 이렇게 시작해요 → ${box(ch, h)}`); H.push(`마지막 하나만 남았어요! → ${box(ch, L - 1)}`); } }
+    else if (t === 'dial') { const a = o.answer, L = a.length; H.push(`다이얼은 <b>${L}칸</b>이에요. 단서에서 ${L}개를 찾아 순서대로 맞춰요.`); H.push(`첫 번째 칸은 <b>${esc(a[0])}</b>예요 → ${box(a, 1)}`); if (L > 2) H.push(`마지막 칸만 남았어요! → ${box(a, L - 1)}`); }
+    else if (t === 'order') { const nm = o.order.map(k => (o.items.find(x => x.k === k) || {}).n || k); const L = nm.length; H.push(`모두 <b>${L}개</b>를 차례대로 놓아요. 무엇이 가장 먼저일지 생각해 봐요.`); H.push(`첫 번째는 <b>${esc(nm[0])}</b>예요.`); if (L > 2) H.push(`순서: ${nm.map((x, i) => i < L - 1 ? `${i + 1}.<b>${esc(x)}</b>` : `${i + 1}.□`).join(' ')}`); }
+    else if (t === 'pick') { const nm = o.need.map(k => (o.items.find(x => x.k === k) || {}).n || k); const L = nm.length; H.push(`골라야 하는 것은 모두 <b>${L}개</b>예요.`); H.push(`<b>${esc(nm[0])}</b>은(는) 꼭 골라야 해요.`); if (L > 2) H.push(`정답에 들어가는 것: ${nm.slice(0, L - 1).map(x => `<b>${esc(x)}</b>`).join(', ')} + 하나 더!`); else if (L === 2) H.push(`나머지 하나는 <b>${esc(nm[1])}</b>예요.`); }
+    else if (t === 'match') { const pr = o.left.map((l, i) => `<b>${esc(strip(l))}</b> → <b>${esc(o.right[o.answer[i]])}</b>`); const L = pr.length; H.push(`줄마다 짝이 하나씩 있어요. 가장 확실한 것부터 골라 봐요.`); H.push(pr[0]); if (L > 2) H.push(pr.slice(1, L - 1).join('<br>')); }
+    else if (t === 'dir') { const AR = { up: '⬆️', down: '⬇️', left: '⬅️', right: '➡️' }; const a = o.answer.map(d => AR[d]); const L = a.length; H.push(`화살표를 모두 <b>${L}번</b>눌러요.`); H.push(`처음은 ${a[0]}${L > 1 ? ` → ${a[1]}` : ''}로 시작해요.`); if (L > 3) H.push(`${a.slice(0, L - 1).join(' ')} □ — 마지막 하나만 남았어요!`); }
+    return H; }
+
   /* 자물쇠 */
   function lock(o) {
     const t = o.type; let body = '';
@@ -187,8 +202,8 @@ export async function runGame(cfg) {
     else if (t === 'match') body = `<div class="match">${o.left.map((l, i) => `<div class="mrow"><span>${l}</span><select data-i="${i}"><option value="">고르기</option>${o.right.map((r, j) => `<option value="${j}">${esc(r)}</option>`).join('')}</select></div>`).join('')}</div><div class="acts" style="justify-content:center"><button class="big" id="ok" type="button">확인</button></div>`;
     else if (t === 'dir') body = `<div class="dirpad"><span></span><button type="button" data-d="up">⬆️</button><span></span><button type="button" data-d="left">⬅️</button><button type="button" data-d="down">⬇️</button><button type="button" data-d="right">➡️</button></div><div class="dirseq" id="dseq"></div><div class="acts" style="justify-content:center"><button class="ghost" id="rs" type="button">↺ 다시</button><button class="big" id="ok" type="button">확인</button></div>`;
     else if (t === 'quiz') body = `<div class="q" id="qq"></div><div class="opts" id="oo"></div>`;
-    openModal(`${head(o.title)}${o.intro ? `<div class="intro2">${o.intro}</div>` : ''}${o.q ? `<div class="q">${o.q}</div>` : ''}${body}<div class="msg" id="mm"></div>`, root => {
-      const mm = root.querySelector('#mm');
+    openModal(`${head(o.title)}${o.intro ? `<div class="intro2">${o.intro}</div>` : ''}${o.q ? `<div class="q">${o.q}</div>` : ''}${body}<div class="msg" id="mm"></div><div class="phw"><div id="phl"></div><button class="ghost phb" id="phb" type="button">💡 이 문제 힌트 보기</button></div>`, root => {
+      const mm = root.querySelector('#mm'); let qHint = null;
       const win = () => { mm.className = 'msg ok'; mm.textContent = o.ok || '딸깍! 열렸어요.'; good(); o.onSolve(); setTimeout(closeModal, 1100); };
       const no = (m) => { mm.className = 'msg no'; mm.textContent = m || o.no || '꿈쩍도 안 해요. 다시 생각해 봐요.'; bad(); };
       const norm = s => String(s).replace(/\s+/g, '').toLowerCase();
@@ -198,12 +213,16 @@ export async function runGame(cfg) {
       if (t === 'pick') { const pk = new Set(); root.querySelector('.cards').onclick = e => { const b = e.target.closest('.card'); if (!b) return; const k = b.dataset.k; pk.has(k) ? pk.delete(k) : pk.add(k); b.classList.toggle('on', pk.has(k)); beep(520, .04); }; root.querySelector('#ok').onclick = () => { const want = new Set(o.need); if (pk.size === want.size && [...pk].every(k => want.has(k))) win(); else no([...pk].some(k => !want.has(k)) ? '맞지 않는 것이 섞여 있어요.' : '아직 더 있어요!'); }; }
       if (t === 'match') root.querySelector('#ok').onclick = () => { const v = [...root.querySelectorAll('select')].map(s => s.value === '' ? -1 : +s.value); v.every((x, i) => x === o.answer[i]) ? win() : no(v.includes(-1) ? '아직 고르지 않은 칸이 있어요.' : null); };
       if (t === 'dir') { let seq = []; const ds = root.querySelector('#dseq'); const AR = { up: '⬆️', down: '⬇️', left: '⬅️', right: '➡️' }; const draw = () => ds.textContent = seq.map(d => AR[d]).join(' ') || '화살표를 눌러요'; draw(); root.querySelector('.dirpad').onclick = e => { const b = e.target.closest('button'); if (!b) return; seq.push(b.dataset.d); beep(520, .04); draw(); }; root.querySelector('#rs').onclick = () => { seq = []; draw(); }; root.querySelector('#ok').onclick = () => { seq.join() === o.answer.join() ? win() : (no(), seq = [], setTimeout(draw, 600)); }; }
-      if (t === 'quiz') { let i = 0; const qq = root.querySelector('#qq'), oo = root.querySelector('#oo'); const show = () => { qq.innerHTML = `${o.qs.length > 1 ? `<small>${i + 1} / ${o.qs.length}</small><br>` : ''}${o.qs[i][0]}`; oo.innerHTML = o.qs[i][1].map((x, k) => `<button type="button" data-k="${k}">${x}</button>`).join(''); }; show(); oo.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (+b.dataset.k === o.qs[i][2]) { i++; beep(880, .1); if (i === o.qs.length) win(); else { mm.className = 'msg ok'; mm.textContent = '정답! 다음 문제예요.'; show(); } } else { i = 0; no(o.qs.length > 1 ? '땡! 처음 문제부터 다시 해요.' : '땡! 다시 골라 봐요.'); show(); } }; }
+      { const key = cur.i + ':' + (o.title || '') + ':' + t; const box = root.querySelector('#phl'), hb = root.querySelector('#phb'); const steps = t === 'quiz' ? null : hintSteps(o); S.phl = S.phl || {};
+        const render = () => { const n = S.phl[key] || 0; if (steps) { box.innerHTML = steps.slice(0, n).map((h, i) => `<div class="hint"><b>힌트 ${i + 1}</b> ${h}</div>`).join(''); if (n >= steps.length) { hb.textContent = '힌트를 모두 봤어요'; hb.disabled = true; } else hb.textContent = n ? `💡 힌트 더 보기 (${n}/${steps.length})` : '💡 이 문제 힌트 보기'; } };
+        render(); hb.onclick = () => { if (steps) { S.phl[key] = (S.phl[key] || 0) + 1; } else { const h = qHint && qHint(); if (!h) { hb.textContent = '더 줄일 보기가 없어요'; hb.disabled = true; setTimeout(() => { hb.disabled = false; hb.textContent = '💡 이 문제 힌트 보기'; }, 1500); return; } box.insertAdjacentHTML('beforeend', `<div class="hint"><b>힌트</b> ${h}</div>`); } S.ph = (S.ph || 0) + 1; $('hintN').textContent = hintTotal(); save(); beep(700, .06); render(); }; }
+      if (t === 'quiz') { let i = 0; const qq = root.querySelector('#qq'), oo = root.querySelector('#oo'); let gone = new Set(), qi = -1; qHint = () => { if (qi !== i) { gone = new Set(); qi = i; } const q = o.qs[i]; const wrong = q[1].map((_, k) => k).filter(k => k !== q[2] && !gone.has(k)); if (wrong.length <= 1) return null; const k = wrong[Math.floor(Math.random() * wrong.length)]; gone.add(k); const b = oo.querySelector(`[data-k="${k}"]`); if (b) { b.disabled = true; b.style.opacity = '.3'; b.style.textDecoration = 'line-through'; } return `❌ <b>${strip(q[1][k])}</b>은(는) 정답이 아니에요.${wrong.length - 1 <= 1 ? ' 이제 두 개 중에서 골라 봐요!' : ''}`; };
+        const show = () => { gone = new Set(); qi = i; qq.innerHTML = `${o.qs.length > 1 ? `<small>${i + 1} / ${o.qs.length}</small><br>` : ''}${o.qs[i][0]}`; oo.innerHTML = o.qs[i][1].map((x, k) => `<button type="button" data-k="${k}">${x}</button>`).join(''); }; show(); oo.onclick = e => { const b = e.target.closest('button'); if (!b) return; if (+b.dataset.k === o.qs[i][2]) { i++; beep(880, .1); if (i === o.qs.length) win(); else { mm.className = 'msg ok'; mm.textContent = '정답! 다음 문제예요.'; show(); } } else { i = 0; no(o.qs.length > 1 ? '땡! 처음 문제부터 다시 해요.' : '땡! 다시 골라 봐요.'); show(); } }; }
     });
   }
 
   /* 힌트 · 수첩 */
-  function hintTotal() { return S.hints.reduce((a, b) => a + b, 0); }
+  function hintTotal() { return S.hints.reduce((a, b) => a + b, 0) + (S.ph || 0); }
   function showHints() { const R = cur.room, n = S.hints[cur.i], H = R.hints || [];
     openModal(`${head('💡 ' + R.name + ' 힌트')}${H.slice(0, n).map((h, i) => `<div class="hint"><b>${i + 1}단계</b> ${h}</div>`).join('') || '<p>막히면 힌트를 열어 보세요. 단계마다 조금씩 더 알려 줘요.</p>'}${n < H.length ? `<div class="acts"><button class="big" id="more" type="button">${n + 1}단계 힌트 열기</button><span class="small">힌트를 열면 기록에 남아요 (지금까지 ${hintTotal()}개)</span></div>` : '<p class="small">이 방의 힌트를 모두 열었어요.</p>'}`, r => { const b = r.querySelector('#more'); if (b) b.onclick = () => { S.hints[cur.i]++; save(); $('hintN').textContent = hintTotal(); showHints(); }; }); }
   function showNotes() { openModal(`${head('📒 수첩')}<p class="small">지금 방: <b>${esc(cur.room.name)}</b> (${cur.i + 1}/${RS.length}) · 힌트 ${hintTotal()}개</p>${S.notes.length ? S.notes.map(n => `<details class="nt"><summary>${n.title}</summary>${n.html}</details>`).join('') : '<p>아직 적어 둔 단서가 없어요. 방 안 물건을 조사해 보세요.</p>'}<p class="small">소지품: ${S.items.length ? S.items.map(id => itemInfo(id).e + ' ' + itemInfo(id).n).join(', ') : '없음'}</p>`); }
@@ -216,7 +235,7 @@ export async function runGame(cfg) {
   function recTable(list, mark) { if (!list.length) return '<p class="small">아직 기록이 없어요. 첫 번째 탈출자가 되어 보세요!</p>'; return `<table class="rec"><thead><tr><th>순위</th><th>이름</th><th>시간</th><th>힌트</th><th>날짜</th></tr></thead><tbody>${list.slice().sort((a, b) => score(a) - score(b)).slice(0, 10).map((r, i) => `<tr${r === mark ? ' class="me"' : ''}><td>${i + 1}</td><td>${esc(r.n)}</td><td>${fmt(r.t)}</td><td>${r.h}</td><td>${esc(r.d)}</td></tr>`).join('')}</tbody></table><p class="small">순위 점수 = 걸린 시간 + 힌트 1개당 1분</p>`; }
 
   function win() {
-    if (S.won) return; S.won = true; save(); try { localStorage.setItem('esc3d2-done-' + cfg.id, JSON.stringify({ end: Date.now(), t: Math.round(S.t), h: S.hints.reduce((x, y) => x + y, 0) })); localStorage.getItem('class-done-skip-' + cfg.id); } catch (e) { } good(); setTimeout(good, 350);
+    if (S.won) return; S.won = true; save(); try { localStorage.setItem('esc3d2-done-' + cfg.id, JSON.stringify({ end: Date.now(), t: Math.round(S.t), h: hintTotal() })); localStorage.getItem('class-done-skip-' + cfg.id); } catch (e) { } good(); setTimeout(good, 350);
     cfg.onWin && cfg.onWin(api);
     setTimeout(() => {
       const h = hintTotal(); const stars = h === 0 ? 3 : h <= 3 ? 2 : 1; const T = cfg.titles || ['🏆 전설의 탈출 마스터', '🕵️ 명탐정', '🔎 꼬마 탐정', '💪 끈기의 도전자']; const title = h === 0 ? T[0] : h <= 3 ? T[1] : h <= 6 ? T[2] : T[3];
@@ -256,8 +275,8 @@ export async function runGame(cfg) {
   function tapPick(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(cur.pickables, false)[0]; if (!h) return; const it = cur.inter[h.object.userData.oid]; if (Math.hypot(S.x - it.pt[0], S.z - it.pt[1]) < it.range + 1.3 || objDist(it, clock.elapsedTime) < 2.2) run(it.id); else toast('조금 더 가까이 가 볼까요?', 1500); }
   function run(id) { const f = cur.room.objects[id]; if (!f) return; const used = sel; f(api, used); }
   let target = null; const doAct = () => { if (!paused && target) run(target.id); }; $('act').onclick = doAct;
-  { const qb = $('qBtn'); if (qb) qb.onclick = () => { try { localStorage.setItem(QK, LOWQ ? 'high' : 'low'); } catch (e) { } try { save(); sessionStorage.setItem('esc3d2-resume', KEY); } catch (e) { } toast(LOWQ ? '✨ 선명하게 모드로 바꿔요…' : '⚡ 부드럽게 모드로 바꿔요…', 1200); setTimeout(() => location.reload(), 700); }; }
-  let third = false; function toggleView() { third = !third; camSnap = true; hero.visible = third && !useAv; avatar.visible = third && useAv; $('viewBtn').textContent = third ? '👀3' : '👀'; $('cross').style.display = third ? 'none' : ''; } $('viewBtn').onclick = toggleView;
+  { const qb = $('qBtn'); if (qb) qb.onclick = () => { try { localStorage.setItem(QK, LOWQ ? 'high' : 'low'); } catch (e) { } try { save(); sessionStorage.setItem('esc3d2-resume', KEY); } catch (e) { } toast(LOWQ ? '✨ 선명하게로 바꿔요… (화면이 예쁘지만 렉이 걸릴 수 있어요)' : '⚡ 편안하게로 바꿔요… (렉이 적어요)', 1400); setTimeout(() => location.reload(), 700); }; }
+  let third = false; function toggleView() { third = !third; camSnap = true; hero.visible = third && !useAv; avatar.visible = third && useAv; $('viewBtn').innerHTML = third ? '<span>🧍 3인칭</span><small>누르면 1인칭</small>' : '<span>👀 1인칭</span><small>누르면 3인칭</small>'; $('cross').style.display = third ? 'none' : ''; } $('viewBtn').onclick = toggleView;
 
   /* 시작 화면 */
   if (AVB) {
