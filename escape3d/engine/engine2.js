@@ -158,7 +158,8 @@ export async function runGame(cfg) {
   let toastT = 0; function toast(s, ms = 2600) { const t = $('toast'); t.innerHTML = s; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), ms); }
   const keys = new Set(), mv = { x: 0, y: 0 };
   let paused = true;
-  function openModal(html, mount) { $('mbox').innerHTML = html; $('modal').classList.add('on'); paused = true; mv.x = mv.y = 0; keys.clear(); const x = $('mbox').querySelector('.x'); if (x) x.onclick = closeModal; mount && mount($('mbox')); addZoom($('mbox')); }
+  let inFrame = false;
+  function openModal(html, mount) { if (inFrame && S.free) return; /* 자유 놀이 중엔 엔딩 연출이 창을 띄우지 않게 */ $('mbox').innerHTML = html; $('modal').classList.add('on'); paused = true; mv.x = mv.y = 0; keys.clear(); const x = $('mbox').querySelector('.x'); if (x) x.onclick = closeModal; mount && mount($('mbox')); addZoom($('mbox')); }
   function addZoom(box) {
     requestAnimationFrame(() => box.querySelectorAll('svg, img, canvas').forEach(el => {
       if (el.closest('.zw, button, .card, label, .dial')) return; const r = el.getBoundingClientRect(); if (r.width < 140 || r.height < 70) return;
@@ -374,12 +375,12 @@ export async function runGame(cfg) {
     const tOn = sel === 'torch' || sel === 'uv'; torch.intensity = tOn ? 40 : 0; torch.color.set(sel === 'uv' ? 0x9b6bff : 0xfff2cc); if (tOn) { torch.position.copy(camera.position); camera.getWorldDirection(tmp); torch.target.position.copy(camera.position).addScaledVector(tmp, 4); }
     for (const [id, sp] of cur.sparks) { sp.visible = !flag('done:' + id) && !flag(id) && !flag(id + cur.i); sp.position.y = sp.userData.base + Math.sin(tt * 2.4 + sp.position.x) * .07; const s = .36 + Math.sin(tt * 4 + sp.position.z) * .06; sp.scale.set(s, s, s); }
     const fp = S.free ? [S.x, S.z, S.yaw, S.pitch, camera.position.clone(), camera.quaternion.clone()] : null;
-    cur.room.onFrame && cur.room.onFrame(dt, tt, api);
+    inFrame = true; try { cur.room.onFrame && cur.room.onFrame(dt, tt, api); } finally { inFrame = false; }
     if (fp) { [S.x, S.z, S.yaw, S.pitch] = fp; camera.position.copy(fp[4]); camera.quaternion.copy(fp[5]); for (const o of fadersOf(cur)) o.material.opacity = 0; }
     if (!paused && S.started && !document.hidden) { const nw = performance.now(); if (!fpsT) fpsT = nw; fpsN++; if (nw - fpsT > 4000) { const fps = fpsN * 1000 / (nw - fpsT); fpsN = 0; fpsT = nw; if (fps < 26 && PRX > .62) { PRX = Math.max(.6, PRX - .15); renderer.setPixelRatio(PRX); resize(); if (!LOWQ && !lowTip) { lowTip = 1; toast('화면이 버벅이면 오른쪽 위 ✨ 버튼을 눌러 ⚡ 부드럽게 모드로 바꿔 보세요.', 3200); } } } }
     renderer.render(scene, camera); requestAnimationFrame(frame);
   }
   enter(0, false); cur.group.visible = true; requestAnimationFrame(frame);
-  if (location.search.includes('debug')) window.__dbg = { get S() { return S; }, api, run, select: id => { sel = id; drawInv(); }, rooms: RS, get cur() { return cur.i; } };
+  if (location.search.includes('debug')) window.__dbg = { get S() { return S; }, get foot() { return footY; }, get swim() { return swimming; }, camera, jump: () => doJump(), get cur() { return cur; }, api, run, select: id => { sel = id; drawInv(); }, rooms: RS, get cur() { return cur.i; } };
   return api;
 }
