@@ -264,13 +264,19 @@ export async function runGame(cfg) {
   const api = { THREE, M, ctex, get S() { return S; }, get refs() { return cur.refs; }, refsOf: i => RS[i].refs, get sel() { return sel; }, flag, setFlag, has, give, take, note, look, lock, toast, beep, good, bad, openModal, closeModal, head, win, goRoom: i => goRoom(i, i < cur.i), next: () => goRoom(cur.i + 1), back: () => goRoom(cur.i - 1, true), done: id => setFlag('done:' + id), wrongItem: () => toast('여기에는 쓸 수 없는 물건이에요.', 1800) };
 
   /* 입력 */
-  addEventListener('keydown', e => { if ($('modal').classList.contains('on')) { if (e.key === 'Escape') closeModal(); return; } const k = e.key.toLowerCase(); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); } if (k === 'e' || k === 'enter') { doAct(); e.preventDefault(); } if (k === ' ') { doJump(); e.preventDefault(); } if (k === 'v') toggleView(); });
-  addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+  const KC = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', ArrowUp: 'arrowup', ArrowDown: 'arrowdown', ArrowLeft: 'arrowleft', ArrowRight: 'arrowright', KeyE: 'e', KeyV: 'v', Space: ' ', Enter: 'enter', NumpadEnter: 'enter' };
+  const keyOf = e => KC[e.code] || (e.key || '').toLowerCase();
+  addEventListener('keydown', e => { if ($('modal').classList.contains('on')) { if (e.key === 'Escape') closeModal(); return; } const k = keyOf(e); if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys.add(k); e.preventDefault(); } if (k === 'e' || k === 'enter') { doAct(); e.preventDefault(); } if (k === ' ') { doJump(); e.preventDefault(); } if (k === 'v') toggleView(); });
+  addEventListener('keyup', e => { keys.delete(keyOf(e)); keys.delete(e.key.toLowerCase()); if (!keys.size) return; if (!e.code) keys.clear(); });
+  /* 움직임이 멈추지 않는 문제 방지: 한글 입력 상태(키 이름이 'ㅈ' 등으로 바뀜)·창 전환·창 띄우기 때 눌린 키와 조이스틱을 모두 풀어요 */
+  const stopAll = () => { keys.clear(); mv.x = mv.y = 0; for (const [id, p] of ptr) if (p.joy) ptr.delete(id); const j = $('joy'); if (j) j.style.display = 'none'; };
+  addEventListener('blur', stopAll); document.addEventListener('visibilitychange', () => { if (document.hidden) stopAll(); }); addEventListener('pagehide', stopAll);
+  new MutationObserver(() => { if ($('modal').classList.contains('on')) stopAll(); }).observe($('modal'), { attributes: true, attributeFilter: ['class'] });
   const ptr = new Map(), cv = $('c');
   cv.addEventListener('pointerdown', e => { if (paused) return; cv.setPointerCapture(e.pointerId); const joy = e.pointerType !== 'mouse' && e.clientX < innerWidth * .45; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, joy, moved: 0 }); if (joy) { const j = $('joy'); j.style.display = 'block'; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.firstElementChild.style.transform = ''; } });
   cv.addEventListener('pointermove', e => { const p = ptr.get(e.pointerId); if (!p || paused) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; p.moved += Math.abs(dx) + Math.abs(dy); if (p.joy) { let vx = e.clientX - p.sx, vy = e.clientY - p.sy; const l = Math.hypot(vx, vy), m = 50; if (l > m) { vx *= m / l; vy *= m / l; } mv.x = vx / m; mv.y = vy / m; $('joy').firstElementChild.style.transform = `translate(${vx}px,${vy}px)`; } else { const k = e.pointerType === 'mouse' ? .0042 : .006; S.yaw -= dx * k; S.pitch = Math.max(-1.1, Math.min(.9, S.pitch - dy * k)); } });
   const up = e => { const p = ptr.get(e.pointerId); if (!p) return; ptr.delete(e.pointerId); if (p.joy) { mv.x = mv.y = 0; $('joy').style.display = 'none'; } else if (p.moved < 10) tapPick(e.clientX, e.clientY); };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('lostpointercapture', up);
   const ray = new THREE.Raycaster(), v2 = new THREE.Vector2();
   function tapPick(x, y) { v2.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(v2, camera); const h = ray.intersectObjects(cur.pickables, false)[0]; if (!h) return; const it = cur.inter[h.object.userData.oid]; if (Math.hypot(S.x - it.pt[0], S.z - it.pt[1]) < it.range + 1.3 || objDist(it, clock.elapsedTime) < 2.2) run(it.id); else toast('조금 더 가까이 가 볼까요?', 1500); }
   function run(id) { const f = cur.room.objects[id]; if (!f) return; const used = sel; f(api, used); }
