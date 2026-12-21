@@ -13,6 +13,8 @@ export function ctex(w, h, draw, rep) { const c = document.createElement('canvas
 /* 화질: 터치 기기(태블릿)는 기본 '부드럽게'(low) — 저장된 선택이 있으면 그걸 따라요 */
 const QK = 'esc3d2-q'; const TOUCHDEV = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
 let QSAVED = null; try { QSAVED = localStorage.getItem(QK); } catch (e) { }
+/* 학급·전체 순위 서버 주소 (Apps Script 웹 앱). 비어 있으면 이 기기 기록만 보여요. */
+export const RANK_URL = 'https://script.google.com/macros/s/AKfycbwEjZnHDvyn4l7WbOUnjbXC-mNEgkszk-wKOFPCiwvb4fdN-9y64i5MJvffRa_Zp_ar/exec'; /* 게임교실 학급 연결 서버 (멈뭄미) */
 export const LOWQ = QSAVED !== 'high'; /* 기본은 편안하게(렉 적음), 선명하게는 직접 골라야 켜져요 */
 const toLambert = m => { if (!m || !m.isMeshStandardMaterial) return m; const n = new THREE.MeshLambertMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, emissiveMap: m.emissiveMap, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, alphaMap: m.alphaMap, vertexColors: m.vertexColors, depthWrite: m.depthWrite }); n.name = m.name; n.userData = m.userData; return n; };
 export const M = (c, o = {}) => LOWQ ? new THREE.MeshLambertMaterial({ color: c, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 }) : new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .7, metalness: o.m ?? 0, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 });
@@ -234,16 +236,32 @@ export async function runGame(cfg) {
   const score = r => r.t + r.h * 60;
   function recTable(list, mark) { if (!list.length) return '<p class="small">아직 기록이 없어요. 첫 번째 탈출자가 되어 보세요!</p>'; return `<table class="rec"><thead><tr><th>순위</th><th>이름</th><th>시간</th><th>힌트</th><th>날짜</th></tr></thead><tbody>${list.slice().sort((a, b) => score(a) - score(b)).slice(0, 10).map((r, i) => `<tr${r === mark ? ' class="me"' : ''}><td>${i + 1}</td><td>${esc(r.n)}</td><td>${fmt(r.t)}</td><td>${r.h}</td><td>${esc(r.d)}</td></tr>`).join('')}</tbody></table><p class="small">순위 점수 = 걸린 시간 + 힌트 1개당 1분</p>`; }
 
+  /* 학급·전체 순위 */
+  const LSJ = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
+  const myCls = () => (LSJ('hub-cfg', {}) || {}).cls || '';
+  const myPid = () => { let p = ''; try { p = localStorage.getItem('esc3d2-pid') || ''; if (!p) { p = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('esc3d2-pid', p); } } catch (e) { } return p; };
+  const myName = () => { try { const n = localStorage.getItem('esc3d2-name'); if (n) return n; } catch (e) { } const pr = LSJ('hub-profile', null); return pr && pr.name ? `${pr.num ? pr.num + '번 ' : ''}${pr.name}`.slice(0, 10) : ''; };
+  const rankUrl = () => cfg.rankUrl || window.ESC_RANK_URL || RANK_URL;
+  async function rankCall(body) { const u = rankUrl(); if (!u) return null; try { const r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ g: cfg.id, cls: myCls(), pid: myPid() }, body)) }); return await r.json(); } catch (e) { return { ok: false, msg: String(e) }; } }
+  function rankTable(P, label) { if (!P) return `<p class="small">학급 코드로 반에 들어오면 <b>우리 반 순위</b>도 볼 수 있어요.</p>`; if (!P.total) return '<p class="small">아직 기록이 없어요. 첫 번째 탈출자가 되어 보세요!</p>';
+    const meLine = P.me ? `<div class="myrank">${label}에서 <b>${P.me.rank}등</b> <small>/ ${P.total}명</small></div>` : `<p class="small">아직 내 기록이 없어요. 기록 남기기를 눌러요!</p>`;
+    return `${meLine}<table class="rec"><thead><tr><th>순위</th><th>이름</th><th>시간</th><th>힌트</th></tr></thead><tbody>${P.top.map((r, i) => `<tr${r.me ? ' class="me"' : ''}><td>${i + 1}</td><td>${esc(r.n)}</td><td>${fmt(r.t)}</td><td>${r.h}</td></tr>`).join('')}</tbody></table>${P.me && P.me.rank > P.top.length ? `<p class="small">… 내 기록: ${P.me.rank}등 · ${fmt(P.me.t)} · 힌트 ${P.me.h}개</p>` : ''}`; }
+  function rankBox(root, mark) { const box = root.querySelector('#rk'); if (!box) return; let tab = rankUrl() ? (myCls() ? 'cls' : 'all') : 'dev', data = null, msg = '';
+    const draw = () => { const tabs = rankUrl() ? [['cls', '🏫 우리 반'], ['all', '🌏 전체'], ['dev', '💻 이 기기']] : [['dev', '💻 이 기기']];
+      box.innerHTML = `${tabs.length > 1 ? `<div class="rtabs">${tabs.map(([k, n]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}<div class="rbody">${tab === 'dev' ? recTable(loadRec(), mark) : data ? (data.ok ? rankTable(tab === 'cls' ? data.cls : data.all, tab === 'cls' ? '우리 반' : '전체 플레이어') : `<p class="small">순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>`) : `<p class="small">${msg || '순위를 불러오는 중…'}</p>`}${tab !== 'dev' ? '<p class="small">순위 점수 = 걸린 시간 + 힌트 1개당 1분 · 내 가장 좋은 기록으로 겨뤄요</p>' : ''}</div>`;
+      box.querySelectorAll('.rtabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); }); };
+    draw(); return { set(d) { data = d; draw(); }, load: async (body) => { data = null; draw(); const d = await rankCall(body || { a: 'top' }); if (d) { data = d; draw(); } } }; }
+
   function win() {
     if (S.won) return; S.won = true; save(); try { localStorage.setItem('esc3d2-done-' + cfg.id, JSON.stringify({ end: Date.now(), t: Math.round(S.t), h: hintTotal() })); localStorage.getItem('class-done-skip-' + cfg.id); } catch (e) { } good(); setTimeout(good, 350);
     cfg.onWin && cfg.onWin(api);
     setTimeout(() => {
       const h = hintTotal(); const stars = h === 0 ? 3 : h <= 3 ? 2 : 1; const T = cfg.titles || ['🏆 전설의 탈출 마스터', '🕵️ 명탐정', '🔎 꼬마 탐정', '💪 끈기의 도전자']; const title = h === 0 ? T[0] : h <= 3 ? T[1] : h <= 6 ? T[2] : T[3];
       openModal(`<h2>🎉 탈출 성공!</h2><p class="starline">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p><p style="text-align:center;font-family:Jua;font-size:22px">칭호: ${title}</p><div class="q" style="text-align:center">걸린 시간 <b>${fmt(S.t)}</b> · 쓴 힌트 <b>${h}개</b><br><small>${cfg.rooms.map((r, i) => `${r.name} ${S.hints[i]}개`).join(' · ')}</small></div>${cfg.winText || ''}
-        <div class="ansrow"><input id="nm" maxlength="10" placeholder="이름 (예: 3번 지민)"><button class="big" id="sv" type="button">기록 남기기</button></div><div id="rk">${recTable(loadRec())}</div>
+        <div class="ansrow"><input id="nm" maxlength="10" placeholder="이름 (예: 3번 지민)"><button class="big" id="sv" type="button">기록 남기기</button></div><div id="rk"></div>
         <div class="acts"><button class="ghost" id="again" type="button">처음부터 다시</button>${cfg.homeUrl ? `<a class="ghost lnk" href="${cfg.homeUrl}">다른 방탈출 고르기</a>` : ''}</div>`, r => {
-        const nm = r.querySelector('#nm'); try { nm.value = localStorage.getItem('esc3d2-name') || ''; } catch (e) { }
-        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#rk').innerHTML = recTable(list, rec); r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; };
+        const nm = r.querySelector('#nm'); nm.value = myName(); const RB = rankBox(r); if (rankUrl()) RB.load();
+        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; const RB2 = rankBox(r, rec); if (rankUrl()) RB2.load({ a: 'rec', n, t: rec.t, h }); };
         r.querySelector('#again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); };
       });
       paused = true;

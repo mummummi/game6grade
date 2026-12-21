@@ -108,3 +108,6 @@ details.nt summary{cursor:pointer;font-family:Jua;color:var(--gold)}
 .phw{margin-top:12px;text-align:center}.phw #phl .hint{text-align:left;margin:6px 0}.phb{margin-top:6px;font-size:16px}.phb:disabled{opacity:.55}
 .sbtn{flex-shrink:0}
 @media(max-width:700px){.hudr{flex-wrap:wrap;justify-content:flex-end;max-width:64vw;gap:5px}.ttl{flex:1 1 auto;min-width:0}}
+
+.rtabs{display:flex;gap:6px;justify-content:center;margin:10px 0 6px}.rtabs button{padding:8px 12px;border-radius:12px;background:#ffffff18;font-size:16px}.rtabs button.on{background:var(--gold);color:var(--btnink)}
+.myrank{text-align:center;font-family:Jua;font-size:22px;margin:6px 0}.myrank b{color:var(--gold);font-size:28px;font-weight:400}.myrank small{font-size:15px;opacity:.8}
