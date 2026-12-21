@@ -5,6 +5,9 @@
    - 기록(이름·시간·힌트) 순위, 이어하기 저장 */
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+/* 물건의 실제 모양으로 바닥 높이를 재려면 빠른 광선 검사(three-mesh-bvh)가 필요해요. 못 불러오면 예전처럼 평평한 바닥으로 움직여요. */
+let BVH = false;
+import('https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.7.8/build/index.module.js').then(m => { THREE.BufferGeometry.prototype.computeBoundsTree = m.computeBoundsTree; THREE.Mesh.prototype.raycast = m.acceleratedRaycast; BVH = true; }).catch(() => { });
 
 const $ = id => document.getElementById(id);
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -276,7 +279,7 @@ export async function runGame(cfg) {
     }
   }
   /* 탈출 뒤 자유 놀이: 엔딩 연출이 카메라를 붙잡지 않게 하고, 화면을 덮는 까만 막도 걷어요 */
-  function freePlay(i) { S.free = true; closeModal(); paused = false; const rb = $('resBtn'); if (rb) rb.style.display = ''; if (i !== cur.i) enter(i); else { camSnap = true; } toast('🎈 자유 놀이 시간! 마음껏 돌아다니고 점프해 봐요. 오른쪽 위 🏆 결과 버튼으로 기록을 다시 볼 수 있어요.', 3800); }
+  function freePlay(i) { S.free = true; closeModal(); paused = false; hero.visible = third && !useAv; avatar.visible = third && useAv; const rb = $('resBtn'); if (rb) rb.style.display = ''; if (i !== cur.i) enter(i); else { camSnap = true; } toast('🎈 자유 놀이 시간! 마음껏 돌아다니고 점프해 봐요. 오른쪽 위 🏆 결과 버튼으로 기록을 다시 볼 수 있어요.', 3800); }
   function fadersOf(R) { if (!R._fd) { R._fd = []; R.group.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.side === THREE.BackSide && m.depthTest === false) R._fd.push(o); }); } return R._fd; }
 
   /* 방 이동 */
@@ -284,7 +287,7 @@ export async function runGame(cfg) {
   function enter(i, fromBack) {
     cur.group.visible = false; cur = RS[i]; cur.group.visible = true; S.room = i;
     const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1; camera.far = R.far ?? 80; camera.updateProjectionMatrix();
-    camSnap = true; prepTops(cur); footY = 0; vy = 0; swimming = false; const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
+    camSnap = true; prepTops(cur); colCache.clear(); cur._cm = null; footY = 0; vy = 0; swimming = false; const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
     $('roomName').textContent = `${R.name} (${i + 1}/${RS.length})`; save();
     if (S.started && !fromBack && R.intro && !flag('intro:' + i)) { setFlag('intro:' + i); toast(R.intro, 4200); }
   }
@@ -342,9 +345,22 @@ export async function runGame(cfg) {
     for (const c of R.colliders) { let top = -1; for (const [ox, oz] of [[0, 0], [.45, 0], [-.45, 0], [0, .45], [0, -.45]]) { rc.set(v3.set(c.x + ox * c.r, 2.6, c.z + oz * c.r), DOWN); rc.far = 2.6; const h = rc.intersectObjects(meshes, false)[0]; if (h) top = Math.max(top, h.point.y); }
       c.top = null; if (top > .15 && top <= .92) { rc.set(v3.set(c.x, top + .06, c.z), UPV); rc.far = 1.7; if (!rc.intersectObjects(meshes, false).length) c.top = top; } } }
   function waterAt(x, z) { const W = cur.room.water; return W && W.inside(x, z) ? W : null; }
-  function groundAt(x, z, fy) { let g = 0; const W = waterAt(x, z); if (W) g = Math.max(W.floor(x, z), W.surface - 1.15); for (const c of cur.colliders) if (c.top != null && fy >= c.top - .12 && Math.hypot(x - c.x, z - c.z) < c.r + .05) g = Math.max(g, c.top); return g; }
+  function groundOld(x, z, fy) { let g = 0; const W = waterAt(x, z); if (W) g = Math.max(W.floor(x, z), W.surface - 1.15); for (const c of cur.colliders) if (c.top != null && fy >= c.top - .12 && Math.hypot(x - c.x, z - c.z) < c.r + .05) g = Math.max(g, c.top); return g; }
+  /* 높이 지도: 발밑을 위에서 아래로 광선으로 재서 '단단한 구간'을 찾아요. 몸이 들어갈 자리에 물건이 있으면 못 지나가고, 낮은 물건 위에는 올라설 수 있어요. */
+  const HC = .2, colCache = new Map(), rcH = new THREE.Raycaster(), hv = new THREE.Vector3(), hn = new THREE.Vector3(), FP = [[0, 0], [.2, 0], [-.2, 0], [0, .2], [0, -.2]];
+  const hmOn = () => BVH && cfg.heightmap !== false && cur.room.heightmap !== false;
+  function meshesOf(R) { const now = performance.now(); if (R._cm && now - R._cmT < 2500) return R._cm; const arr = []; R.group.updateMatrixWorld(); R.group.traverseVisible(o => { if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || o.userData.noCol) return; const ms = [].concat(o.material); if (ms.every(m => !m || m.visible === false || m.side === THREE.BackSide || (m.transparent && ((m.opacity ?? 1) < .3 || m.depthWrite === false)))) return; const g = o.geometry; if (!g || !g.attributes.position) return; if (!g.boundsTree) { try { g.computeBoundsTree(); } catch (e) { return; } } arr.push(o); }); R._cm = arr; R._cmT = now; return arr; }
+  function column(x, z) { const kx = Math.floor(x / HC), kz = Math.floor(z / HC), k = kx * 65536 + kz, now = clock.elapsedTime; const e = colCache.get(k); if (e && now - e.t < 1.2) return e.iv;
+    const ms = meshesOf(cur), sv = []; for (const o of ms) for (const m of [].concat(o.material)) { if (m) { sv.push([m, m.side]); m.side = THREE.DoubleSide; } }
+    let hits = []; rcH.set(hv.set((kx + .5) * HC, 3.4, (kz + .5) * HC), DOWN); rcH.far = 7; try { hits = rcH.intersectObjects(ms, false); } catch (err) { } for (const [m, sd] of sv) m.side = sd;
+    const iv = []; let top = null; for (const h of hits) { if (!h.face) continue; hn.copy(h.face.normal).transformDirection(h.object.matrixWorld); if (hn.y > .25) { if (top === null) top = h.point.y; } else if (hn.y < -.25) { if (top !== null) { iv.push([h.point.y, top]); top = null; } else iv.push([h.point.y, 99]); } }
+    if (top !== null) iv.push([-99, top]); if (!iv.length) iv.push([-99, 0]); if (colCache.size > 8000) colCache.clear(); colCache.set(k, { t: now, iv }); return iv; }
+  function standAt(x, z, fy, step) { let g = -99; for (const [b, t] of column(x, z)) { if (t <= fy + step) { if (t > g) g = t; } else if (b < fy + 1.5) return null; } return g === -99 ? 0 : g; }
+  function footAt(x, z, fy) { const step = swimming ? .65 : .32; let g = -99; for (const [ox, oz] of FP) { const v = standAt(x + ox, z + oz, fy, step); if (v === null) return null; if (v > g) g = v; } const W = waterAt(x, z); if (W) g = Math.max(g, W.surface - 1.15); for (const c of cur.colliders) if (c.top != null && fy >= c.top - .12 && Math.hypot(x - c.x, z - c.z) < c.r + .05) g = Math.max(g, c.top); return g; }
+  function groundAt(x, z, fy) { if (!hmOn()) return groundOld(x, z, fy); const g = footAt(x, z, fy); return g === null ? groundOld(x, z, fy) : g; }
   function move(dt) { let f = 0, s = 0; if (keys.has('w') || keys.has('arrowup')) f++; if (keys.has('s') || keys.has('arrowdown')) f--; if (keys.has('d') || keys.has('arrowright')) s++; if (keys.has('a') || keys.has('arrowleft')) s--; f -= mv.y; s += mv.x; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), sp = (cfg.speed ?? 2.5) * (swimming ? .62 : 1); let nx = S.x + (-sy * f + cy * s) * sp * dt, nz = S.z + (-cy * f - sy * s) * sp * dt; for (const c of cur.colliders) { if (c.top != null && footY >= c.top - .12) continue; const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), m = c.r + PR; if (d < m && d > 1e-4) { nx = c.x + dx / d * m; nz = c.z + dz / d * m; } } [nx, nz] = clampIn(nx, nz, .5);
-    if (cur.room.water) { const hi = (x, z) => groundAt(x, z, footY) - footY > .55; if (hi(nx, nz)) { if (!hi(nx, S.z)) nz = S.z; else if (!hi(S.x, nz)) nx = S.x; else { nx = S.x; nz = S.z; } } }
+    if (hmOn()) { if (footAt(S.x, S.z, footY) !== null) { const ok = (x, z) => footAt(x, z, footY) !== null; if (!ok(nx, nz)) { if (ok(nx, S.z)) nz = S.z; else if (ok(S.x, nz)) nx = S.x; else { nx = S.x; nz = S.z; } } } }
+    else if (cur.room.water) { const hi = (x, z) => groundAt(x, z, footY) - footY > .55; if (hi(nx, nz)) { if (!hi(nx, S.z)) nz = S.z; else if (!hi(S.x, nz)) nx = S.x; else { nx = S.x; nz = S.z; } } }
     S.x = nx; S.z = nz; walk = Math.min(1, l); }
   function vertical(dt) { const gnd = groundAt(S.x, S.z, footY); if (footY > gnd + .001 || vy > 0) { vy -= (swimming ? 6 : 13) * dt; if (swimming && vy < -2.5) vy = -2.5; footY += vy * dt; if (footY <= gnd) { footY = gnd; vy = 0; } } else if (footY < gnd) { footY = Math.min(gnd, footY + dt * 5); vy = 0; }
     const W = waterAt(S.x, S.z); const sw = !!W && footY < W.surface - .25; if (sw && !swimming) { beep(240, .12, 'sine', .05); if (!swimTip) { swimTip = 1; toast('🏊 첨벙! 헤엄치는 중이에요. 얕은 쪽으로 걸어 나오거나 점프해서 나와요.', 2800); } } swimming = sw; }
@@ -381,6 +397,6 @@ export async function runGame(cfg) {
     renderer.render(scene, camera); requestAnimationFrame(frame);
   }
   enter(0, false); cur.group.visible = true; requestAnimationFrame(frame);
-  if (location.search.includes('debug')) window.__dbg = { get S() { return S; }, get foot() { return footY; }, get swim() { return swimming; }, camera, jump: () => doJump(), get cur() { return cur; }, api, run, select: id => { sel = id; drawInv(); }, rooms: RS, get cur() { return cur.i; } };
+  if (location.search.includes('debug')) window.__dbg = { get S() { return S; }, get foot() { return footY; }, get swim() { return swimming; }, camera, jump: () => doJump(), get cur() { return cur; }, footAt: (x, z, fy) => footAt(x, z, fy), get hm() { return hmOn(); }, enter: i => enter(i), api, run, select: id => { sel = id; drawInv(); }, rooms: RS, get cur() { return cur.i; } };
   return api;
 }
