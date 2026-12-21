@@ -42,7 +42,7 @@ function shell(cfg) {
   document.body.insertAdjacentHTML('beforeend', `
 <canvas id="c"></canvas><div id="fade"></div>
 <div class="hud"><div class="ttl"><b>${cfg.emoji} ${esc(cfg.title)}</b><span><span id="roomName"></span> · <span id="clock">00:00</span></span></div>
- <div class="hudr">${cfg.homeUrl ? `<a class="sbtn home" href="${cfg.homeUrl}" aria-label="모음집 홈으로" title="모음집 홈으로 (진행 상황은 저장돼요)">🏠</a>` : ''}<button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn two" id="viewBtn" type="button" aria-label="시점 바꾸기" title="누르면 1인칭/3인칭이 바뀌어요 (V키)"><span>👀 1인칭</span><small>누르면 3인칭</small></button><button class="sbtn two" id="qBtn" type="button" aria-label="화질 바꾸기" title="누르면 화질이 바뀌어요">${LOWQ ? '<span>⚡ 편안하게</span><small>렉이 적어요</small>' : '<span>✨ 선명하게</span><small>렉 걸릴 수 있어요</small>'}</button></div></div>
+ <div class="hudr">${cfg.homeUrl ? `<a class="sbtn home" href="${cfg.homeUrl}" aria-label="모음집 홈으로" title="모음집 홈으로 (진행 상황은 저장돼요)">🏠</a>` : ''}<button class="sbtn" id="resBtn" type="button" style="display:none">🏆 결과</button><button class="sbtn" id="hintBtn" type="button">💡 힌트 <b id="hintN">0</b></button><button class="sbtn" id="noteBtn" type="button">📒 수첩</button><button class="sbtn two" id="viewBtn" type="button" aria-label="시점 바꾸기" title="누르면 1인칭/3인칭이 바뀌어요 (V키)"><span>👀 1인칭</span><small>누르면 3인칭</small></button><button class="sbtn two" id="qBtn" type="button" aria-label="화질 바꾸기" title="누르면 화질이 바뀌어요">${LOWQ ? '<span>⚡ 편안하게</span><small>렉이 적어요</small>' : '<span>✨ 선명하게</span><small>렉 걸릴 수 있어요</small>'}</button></div></div>
 <div class="cross" id="cross"></div><div class="joy" id="joy"><i></i></div>
 <div class="ctrl"><button id="jumpBtn" type="button" aria-label="점프">⤴<small>점프</small></button><button id="act" type="button">조사하기</button></div>
 <div class="inv" id="inv" aria-label="소지품"></div>
@@ -176,7 +176,7 @@ export async function runGame(cfg) {
     if (c.tagName === 'svg') { c.removeAttribute('width'); c.removeAttribute('height'); }
     const zin = z.querySelector('.zin'); zin.innerHTML = ''; zin.appendChild(c); z.k = 1; z.classList.add('on');
   }
-  function closeModal() { $('modal').classList.remove('on'); paused = !S.started || S.won; }
+  function closeModal() { $('modal').classList.remove('on'); paused = !S.started || (S.won && !S.free); }
   const head = t => `<h2><span>${t}</span><button class="x" type="button" aria-label="닫기">✕</button></h2>`;
   function look(title, html, noteId) { if (noteId) note(noteId, title, html); openModal(`${head(title)}${html}${noteId ? '<p class="small">📒 수첩에 적어 두었어요.</p>' : ''}`); }
 
@@ -229,6 +229,7 @@ export async function runGame(cfg) {
     openModal(`${head('💡 ' + R.name + ' 힌트')}${H.slice(0, n).map((h, i) => `<div class="hint"><b>${i + 1}단계</b> ${h}</div>`).join('') || '<p>막히면 힌트를 열어 보세요. 단계마다 조금씩 더 알려 줘요.</p>'}${n < H.length ? `<div class="acts"><button class="big" id="more" type="button">${n + 1}단계 힌트 열기</button><span class="small">힌트를 열면 기록에 남아요 (지금까지 ${hintTotal()}개)</span></div>` : '<p class="small">이 방의 힌트를 모두 열었어요.</p>'}`, r => { const b = r.querySelector('#more'); if (b) b.onclick = () => { S.hints[cur.i]++; save(); $('hintN').textContent = hintTotal(); showHints(); }; }); }
   function showNotes() { openModal(`${head('📒 수첩')}<p class="small">지금 방: <b>${esc(cur.room.name)}</b> (${cur.i + 1}/${RS.length}) · 힌트 ${hintTotal()}개</p>${S.notes.length ? S.notes.map(n => `<details class="nt"><summary>${n.title}</summary>${n.html}</details>`).join('') : '<p>아직 적어 둔 단서가 없어요. 방 안 물건을 조사해 보세요.</p>'}<p class="small">소지품: ${S.items.length ? S.items.map(id => itemInfo(id).e + ' ' + itemInfo(id).n).join(', ') : '없음'}</p>`); }
   $('hintBtn').onclick = () => { if (S.started && !S.won) showHints(); };
+  { const rb = $('resBtn'); if (rb) rb.onclick = () => { if (S.won) showResult(); }; }
   $('noteBtn').onclick = () => { if (S.started) showNotes(); };
 
   /* 기록 */
@@ -255,25 +256,34 @@ export async function runGame(cfg) {
   function win() {
     if (S.won) return; S.won = true; save(); try { localStorage.setItem('esc3d2-done-' + cfg.id, JSON.stringify({ end: Date.now(), t: Math.round(S.t), h: hintTotal() })); localStorage.getItem('class-done-skip-' + cfg.id); } catch (e) { } good(); setTimeout(good, 350);
     cfg.onWin && cfg.onWin(api);
-    setTimeout(() => {
+    setTimeout(showResult, 1600);
+  }
+  let recSaved = null;
+  function showResult() {
+    {
       const h = hintTotal(); const stars = h === 0 ? 3 : h <= 3 ? 2 : 1; const T = cfg.titles || ['🏆 전설의 탈출 마스터', '🕵️ 명탐정', '🔎 꼬마 탐정', '💪 끈기의 도전자']; const title = h === 0 ? T[0] : h <= 3 ? T[1] : h <= 6 ? T[2] : T[3];
       openModal(`<h2>🎉 탈출 성공!</h2><p class="starline">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p><p style="text-align:center;font-family:Jua;font-size:22px">칭호: ${title}</p><div class="q" style="text-align:center">걸린 시간 <b>${fmt(S.t)}</b> · 쓴 힌트 <b>${h}개</b><br><small>${cfg.rooms.map((r, i) => `${r.name} ${S.hints[i]}개`).join(' · ')}</small></div>${cfg.winText || ''}
         <p class="small namewarn">⚠️ 여기 적은 이름은 <b>우리 반·전체 순위표에서 다른 친구들에게 보여요.</b> 실명 대신 <b>별명</b>을 적어도 괜찮아요!</p><div class="ansrow"><input id="nm" maxlength="10" placeholder="별명 (예: 번개토끼, 별빛탐정)"><button class="big" id="sv" type="button">기록 남기기</button></div><div id="rk"></div>
+        <div class="freebox"><b>🗺️ 맵에서 더 놀기</b><p class="small">탈출한 맵을 마음껏 돌아다니며 놀 수 있어요. 가고 싶은 곳을 골라요!</p><div class="acts">${RS.map((R, i) => `<button class="big frb" data-i="${i}" type="button">📍 ${esc(R.room.name)}</button>`).join('')}</div></div>
         <div class="acts"><button class="ghost" id="again" type="button">처음부터 다시</button>${cfg.homeUrl ? `<a class="ghost lnk" href="${cfg.homeUrl}">다른 방탈출 고르기</a>` : ''}</div>`, r => {
-        const nm = r.querySelector('#nm'); nm.value = myName(); const RB = rankBox(r); if (rankUrl()) RB.load();
-        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; const RB2 = rankBox(r, rec); if (rankUrl()) RB2.load({ a: 'rec', n, t: rec.t, h }); };
+        const nm = r.querySelector('#nm'); nm.value = myName(); const RB = rankBox(r, recSaved); if (rankUrl()) RB.load(); if (recSaved) { r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; nm.value = recSaved.n; }
+        r.querySelectorAll('.frb').forEach(b => b.onclick = () => freePlay(+b.dataset.i));
+        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; recSaved = rec; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; const RB2 = rankBox(r, rec); if (rankUrl()) RB2.load({ a: 'rec', n, t: rec.t, h }); };
         r.querySelector('#again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); };
       });
       paused = true;
-    }, 1600);
+    }
   }
+  /* 탈출 뒤 자유 놀이: 엔딩 연출이 카메라를 붙잡지 않게 하고, 화면을 덮는 까만 막도 걷어요 */
+  function freePlay(i) { S.free = true; closeModal(); paused = false; const rb = $('resBtn'); if (rb) rb.style.display = ''; if (i !== cur.i) enter(i); else { camSnap = true; } toast('🎈 자유 놀이 시간! 마음껏 돌아다니고 점프해 봐요. 오른쪽 위 🏆 결과 버튼으로 기록을 다시 볼 수 있어요.', 3800); }
+  function fadersOf(R) { if (!R._fd) { R._fd = []; R.group.traverse(o => { const m = o.material; if (o.isMesh && m && !Array.isArray(m) && m.side === THREE.BackSide && m.depthTest === false) R._fd.push(o); }); } return R._fd; }
 
   /* 방 이동 */
   const fadeEl = $('fade');
   function enter(i, fromBack) {
     cur.group.visible = false; cur = RS[i]; cur.group.visible = true; S.room = i;
     const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1; camera.far = R.far ?? 80; camera.updateProjectionMatrix();
-    camSnap = true; const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
+    camSnap = true; prepTops(cur); footY = 0; vy = 0; swimming = false; const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
     $('roomName').textContent = `${R.name} (${i + 1}/${RS.length})`; save();
     if (S.started && !fromBack && R.intro && !flag('intro:' + i)) { setFlag('intro:' + i); toast(R.intro, 4200); }
   }
@@ -323,7 +333,20 @@ export async function runGame(cfg) {
   /* 움직임 */
   function clampIn(x, z, m) { const B = cur.room.bounds; if (B.type === 'circle') { const d = Math.hypot(x, z), lim = B.r - m; if (d > lim) { x *= lim / d; z *= lim / d; } } else { x = Math.max(-B.hw + m, Math.min(B.hw - m, x)); z = Math.max(-B.hd + m, Math.min(B.hd - m, z)); } return [x, z]; }
   let walk = 0;
-  function move(dt) { let f = 0, s = 0; if (keys.has('w') || keys.has('arrowup')) f++; if (keys.has('s') || keys.has('arrowdown')) f--; if (keys.has('d') || keys.has('arrowright')) s++; if (keys.has('a') || keys.has('arrowleft')) s--; f -= mv.y; s += mv.x; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), sp = cfg.speed ?? 2.5; let nx = S.x + (-sy * f + cy * s) * sp * dt, nz = S.z + (-cy * f - sy * s) * sp * dt; for (const c of cur.colliders) { const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), m = c.r + PR; if (d < m && d > 1e-4) { nx = c.x + dx / d * m; nz = c.z + dz / d * m; } } [nx, nz] = clampIn(nx, nz, .5); S.x = nx; S.z = nz; walk = Math.min(1, l); }
+  /* 높이: 낮은 물건(높이 0.9m 이하) 위에는 점프해서 올라설 수 있어요. 물(room.water) 안에서는 헤엄쳐요. */
+  let footY = 0, vy = 0, swimming = false, swimTip = 0; const DOWN = new THREE.Vector3(0, -1, 0), UPV = new THREE.Vector3(0, 1, 0);
+  function prepTops(R) { if (R._tops) return; R._tops = 1; const rc = new THREE.Raycaster(), meshes = []; R.group.updateMatrixWorld(true);
+    R.group.traverse(o => { if (!o.isMesh || !o.visible) return; const m = o.material; if (!Array.isArray(m) && (m.visible === false || (m.transparent && (m.opacity ?? 1) < .3))) return; meshes.push(o); });
+    const v3 = new THREE.Vector3();
+    for (const c of R.colliders) { let top = -1; for (const [ox, oz] of [[0, 0], [.45, 0], [-.45, 0], [0, .45], [0, -.45]]) { rc.set(v3.set(c.x + ox * c.r, 2.6, c.z + oz * c.r), DOWN); rc.far = 2.6; const h = rc.intersectObjects(meshes, false)[0]; if (h) top = Math.max(top, h.point.y); }
+      c.top = null; if (top > .15 && top <= .92) { rc.set(v3.set(c.x, top + .06, c.z), UPV); rc.far = 1.7; if (!rc.intersectObjects(meshes, false).length) c.top = top; } } }
+  function waterAt(x, z) { const W = cur.room.water; return W && W.inside(x, z) ? W : null; }
+  function groundAt(x, z, fy) { let g = 0; const W = waterAt(x, z); if (W) g = Math.max(W.floor(x, z), W.surface - 1.15); for (const c of cur.colliders) if (c.top != null && fy >= c.top - .12 && Math.hypot(x - c.x, z - c.z) < c.r + .05) g = Math.max(g, c.top); return g; }
+  function move(dt) { let f = 0, s = 0; if (keys.has('w') || keys.has('arrowup')) f++; if (keys.has('s') || keys.has('arrowdown')) f--; if (keys.has('d') || keys.has('arrowright')) s++; if (keys.has('a') || keys.has('arrowleft')) s--; f -= mv.y; s += mv.x; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), sp = (cfg.speed ?? 2.5) * (swimming ? .62 : 1); let nx = S.x + (-sy * f + cy * s) * sp * dt, nz = S.z + (-cy * f - sy * s) * sp * dt; for (const c of cur.colliders) { if (c.top != null && footY >= c.top - .12) continue; const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), m = c.r + PR; if (d < m && d > 1e-4) { nx = c.x + dx / d * m; nz = c.z + dz / d * m; } } [nx, nz] = clampIn(nx, nz, .5);
+    if (cur.room.water) { const hi = (x, z) => groundAt(x, z, footY) - footY > .55; if (hi(nx, nz)) { if (!hi(nx, S.z)) nz = S.z; else if (!hi(S.x, nz)) nx = S.x; else { nx = S.x; nz = S.z; } } }
+    S.x = nx; S.z = nz; walk = Math.min(1, l); }
+  function vertical(dt) { const gnd = groundAt(S.x, S.z, footY); if (footY > gnd + .001 || vy > 0) { vy -= (swimming ? 6 : 13) * dt; if (swimming && vy < -2.5) vy = -2.5; footY += vy * dt; if (footY <= gnd) { footY = gnd; vy = 0; } } else if (footY < gnd) { footY = Math.min(gnd, footY + dt * 5); vy = 0; }
+    const W = waterAt(S.x, S.z); const sw = !!W && footY < W.surface - .25; if (sw && !swimming) { beep(240, .12, 'sine', .05); if (!swimTip) { swimTip = 1; toast('🏊 첨벙! 헤엄치는 중이에요. 얕은 쪽으로 걸어 나오거나 점프해서 나와요.', 2800); } } swimming = sw; }
   /* 물체 둘레 어디서든 가까이 가면 조사할 수 있게: 물체의 실제 크기(바닥 평면)를 재서 가장자리까지의 거리도 봐요 */
   const _bx = new THREE.Box3(), _bc = new THREE.Vector3(); let _bt = -1;
   function objFoot(it, now) { if (it._ft == null || now - it._ft > .6) { it._ft = now; _bx.setFromObject(it.g); if (_bx.isEmpty()) { it._c = null; } else { _bx.getCenter(_bc); const hx = Math.min(6, (_bx.max.x - _bx.min.x) / 2), hz = Math.min(6, (_bx.max.z - _bx.min.z) / 2); it._c = [_bc.x, _bc.z, hx, hz]; } } return it._c; }
@@ -334,24 +357,25 @@ export async function runGame(cfg) {
       if (ok && score < bd) { bd = score; best = it; } } return best; }
 
   const clock = new THREE.Clock(), tmp = new THREE.Vector3(); let saveT = 0;
-  let fpsN = 0, fpsT = 0, lowTip = 0, jumpV = 0, jumpY = 0;
-  function doJump() { if (paused || !S.started || S.won || jumpY > .001) return; jumpV = 4.4; jumpY = .001; }
+  let fpsN = 0, fpsT = 0, lowTip = 0; const air = () => vy !== 0 || footY > groundAt(S.x, S.z, footY) + .02;
+  function doJump() { if (paused || !S.started || (S.won && !S.free) || (air() && !swimming)) return; vy = swimming ? 3.2 : 5.0; footY += .001; }
   { const jb = $('jumpBtn'); if (jb) { const go = e => { e.preventDefault(); e.stopPropagation(); doJump(); }; jb.addEventListener('pointerdown', go); jb.addEventListener('touchstart', go, { passive: false }); } }
   function frame() {
     const dt = Math.min(clock.getDelta(), .05), tt = clock.elapsedTime;
-    if (jumpY > 0) { jumpV -= 13 * dt; jumpY += jumpV * dt; if (jumpY <= 0) { jumpY = 0; jumpV = 0; } }
-    if (!paused) { S.t += dt; move(dt); $('clock').textContent = fmt(S.t); saveT += dt; if (saveT > 3) { saveT = 0; save(); } } else walk = 0;
+    if (!paused) { if (!S.won) S.t += dt; move(dt); vertical(dt); $('clock').textContent = fmt(S.t); saveT += dt; if (saveT > 3) { saveT = 0; save(); } } else walk = 0;
     const tg = S.started && !paused ? findTarget() : null; if (tg !== target) { target = tg; $('act').classList.toggle('show', !!tg); }
     if (tg) $('act').textContent = sel ? `${itemInfo(sel).e} ${tg.label}에 쓰기` : `🔍 ${tg.label}`;
     if (S.x != null) {
-      if (third && useAv) { const tx = avTex.b; if (avMat.map !== tx) { avMat.map = tx; avMat.needsUpdate = true; } avatar.position.set(S.x, Math.abs(Math.sin(tt * 8)) * .035 * walk, S.z); avatar.rotation.set(0, 0, 0); }
-      if (third) { hero.position.set(S.x, 0, S.z); hero.rotation.y = S.yaw; const sw = Math.sin(tt * 10) * .55 * walk; hero.userData.legs[0].rotation.x = sw; hero.userData.legs[1].rotation.x = -sw; hero.userData.arms[0].rotation.x = -sw * .8; hero.userData.arms[1].rotation.x = sw * .8; hero.position.y = Math.abs(Math.sin(tt * 10)) * .03 * walk * (jumpY > 0 ? 0 : 1) + jumpY; if (hero.userData.head) hero.userData.head.rotation.z = Math.sin(tt * 1.3) * .04; const bx = Math.sin(S.yaw), bz = Math.cos(S.yaw); const D3 = 3.0; let [cx, cz] = clampIn(S.x + bx * D3, S.z + bz * D3, .35); for (const cl of cur.colliders) { const dx = cx - cl.x, dz = cz - cl.z, d = Math.hypot(dx, dz); if (d < cl.r + .15 && d > 1e-4) { cx = cl.x + dx / d * (cl.r + .15); cz = cl.z + dz / d * (cl.r + .15); } } const nearB = 1 - Math.min(1, Math.hypot(cx - S.x, cz - S.z) / D3); { /* 캐릭터와 카메라 사이에 벽·문이 끼면 카메라를 앞으로 당겨요 */ const dd = Math.hypot(cx - S.x, cz - S.z); if ((occN = (occN + 1) % 4) === 0 && dd > .3) { occO.set(S.x, 1.45, S.z); occD.set(cx - S.x, .45, cz - S.z).normalize(); occR.set(occO, occD); occR.camera = camera; occR.far = dd + .4; let hd = 99; let hits = []; try { hits = occR.intersectObject(cur.group, true); } catch (e) { } for (const h of hits) { const o = h.object, m = o.material; if (!o.isMesh || !o.visible || h.distance < .35) continue; if (Array.isArray(m) ? false : (m.transparent && (m.opacity ?? 1) < .5) || m.alphaMap) continue; hd = h.distance; break; } occK = hd < 99 ? Math.max(.12, (hd - .3) / (dd + .4)) : 1; } occS += (occK - occS) * Math.min(1, dt * (occK < occS ? 14 : 3)); if (camSnap) occS = occK; cx = S.x + (cx - S.x) * occS; cz = S.z + (cz - S.z) * occS; } const near = 1 - Math.min(1, Math.hypot(cx - S.x, cz - S.z) / D3); const ty = 1.75 + nearB * 1.0 + Math.max(0, near - nearB) * .3 - S.pitch * 1.4; const la = 1.4 * (1 - near * .7); if (!camT || camSnap) { camT = new THREE.Vector3(cx, ty, cz); camSnap = false; } camT.lerp(tmp.set(cx, ty, cz), 1 - Math.exp(-dt * 10)); camera.position.copy(camT); camera.lookAt(S.x - bx * la, 1.05 - near * .45 + S.pitch * 1.4, S.z - bz * la); }
+      if (third && useAv) { const tx = avTex.b; if (avMat.map !== tx) { avMat.map = tx; avMat.needsUpdate = true; } avatar.position.set(S.x, footY + Math.abs(Math.sin(tt * 8)) * .035 * walk, S.z); avatar.rotation.set(0, 0, 0); }
+      if (third) { hero.position.set(S.x, 0, S.z); hero.rotation.y = S.yaw; const sw = Math.sin(tt * 10) * .55 * walk; hero.userData.legs[0].rotation.x = sw; hero.userData.legs[1].rotation.x = -sw; hero.userData.arms[0].rotation.x = -sw * .8; hero.userData.arms[1].rotation.x = sw * .8; hero.position.y = Math.abs(Math.sin(tt * 10)) * .03 * walk * (air() ? 0 : 1) + footY; if (hero.userData.head) hero.userData.head.rotation.z = Math.sin(tt * 1.3) * .04; const bx = Math.sin(S.yaw), bz = Math.cos(S.yaw); const D3 = 3.0; let [cx, cz] = clampIn(S.x + bx * D3, S.z + bz * D3, .35); for (const cl of cur.colliders) { const dx = cx - cl.x, dz = cz - cl.z, d = Math.hypot(dx, dz); if (d < cl.r + .15 && d > 1e-4) { cx = cl.x + dx / d * (cl.r + .15); cz = cl.z + dz / d * (cl.r + .15); } } const nearB = 1 - Math.min(1, Math.hypot(cx - S.x, cz - S.z) / D3); { /* 캐릭터와 카메라 사이에 벽·문이 끼면 카메라를 앞으로 당겨요 */ const dd = Math.hypot(cx - S.x, cz - S.z); if ((occN = (occN + 1) % 4) === 0 && dd > .3) { occO.set(S.x, footY + 1.45, S.z); occD.set(cx - S.x, .45, cz - S.z).normalize(); occR.set(occO, occD); occR.camera = camera; occR.far = dd + .4; let hd = 99; let hits = []; try { hits = occR.intersectObject(cur.group, true); } catch (e) { } for (const h of hits) { const o = h.object, m = o.material; if (!o.isMesh || !o.visible || h.distance < .35) continue; if (Array.isArray(m) ? false : (m.transparent && (m.opacity ?? 1) < .5) || m.alphaMap) continue; hd = h.distance; break; } occK = hd < 99 ? Math.max(.12, (hd - .3) / (dd + .4)) : 1; } occS += (occK - occS) * Math.min(1, dt * (occK < occS ? 14 : 3)); if (camSnap) occS = occK; cx = S.x + (cx - S.x) * occS; cz = S.z + (cz - S.z) * occS; } const near = 1 - Math.min(1, Math.hypot(cx - S.x, cz - S.z) / D3); const ty = footY + 1.75 + nearB * 1.0 + Math.max(0, near - nearB) * .3 - S.pitch * 1.4; const la = 1.4 * (1 - near * .7); if (!camT || camSnap) { camT = new THREE.Vector3(cx, ty, cz); camSnap = false; } camT.lerp(tmp.set(cx, ty, cz), 1 - Math.exp(-dt * 10)); camera.position.copy(camT); camera.lookAt(S.x - bx * la, footY + 1.05 - near * .45 + S.pitch * 1.4, S.z - bz * la); }
       if (third && useAv) { avPlane.quaternion.copy(camera.quaternion); const st = Math.abs(Math.sin(tt * 8)); avPlane.scale.set(1 - (st - .5) * .03 * walk, 1 + (st - .5) * .05 * walk, 1); }
-      if (!third) { camera.position.set(S.x, (cfg.eye ?? 1.45) + Math.sin(tt * 9) * .025 * walk * (jumpY > 0 ? 0 : 1) + jumpY, S.z); camera.rotation.set(S.pitch || 0, S.yaw, 0); }
+      if (!third) { camera.position.set(S.x, (cfg.eye ?? 1.45) + Math.sin(tt * 9) * (swimming ? .05 : .025) * (swimming ? 1 : walk) * (air() && !swimming ? 0 : 1) + footY, S.z); camera.rotation.set(S.pitch || 0, S.yaw, 0); }
     }
     const tOn = sel === 'torch' || sel === 'uv'; torch.intensity = tOn ? 40 : 0; torch.color.set(sel === 'uv' ? 0x9b6bff : 0xfff2cc); if (tOn) { torch.position.copy(camera.position); camera.getWorldDirection(tmp); torch.target.position.copy(camera.position).addScaledVector(tmp, 4); }
     for (const [id, sp] of cur.sparks) { sp.visible = !flag('done:' + id) && !flag(id) && !flag(id + cur.i); sp.position.y = sp.userData.base + Math.sin(tt * 2.4 + sp.position.x) * .07; const s = .36 + Math.sin(tt * 4 + sp.position.z) * .06; sp.scale.set(s, s, s); }
+    const fp = S.free ? [S.x, S.z, S.yaw, S.pitch, camera.position.clone(), camera.quaternion.clone()] : null;
     cur.room.onFrame && cur.room.onFrame(dt, tt, api);
+    if (fp) { [S.x, S.z, S.yaw, S.pitch] = fp; camera.position.copy(fp[4]); camera.quaternion.copy(fp[5]); for (const o of fadersOf(cur)) o.material.opacity = 0; }
     if (!paused && S.started && !document.hidden) { const nw = performance.now(); if (!fpsT) fpsT = nw; fpsN++; if (nw - fpsT > 4000) { const fps = fpsN * 1000 / (nw - fpsT); fpsN = 0; fpsT = nw; if (fps < 26 && PRX > .62) { PRX = Math.max(.6, PRX - .15); renderer.setPixelRatio(PRX); resize(); if (!LOWQ && !lowTip) { lowTip = 1; toast('화면이 버벅이면 오른쪽 위 ✨ 버튼을 눌러 ⚡ 부드럽게 모드로 바꿔 보세요.', 3200); } } } }
     renderer.render(scene, camera); requestAnimationFrame(frame);
   }

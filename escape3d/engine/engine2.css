@@ -113,3 +113,5 @@ details.nt summary{cursor:pointer;font-family:Jua;color:var(--gold)}
 .myrank{text-align:center;font-family:Jua;font-size:22px;margin:6px 0}.myrank b{color:var(--gold);font-size:28px;font-weight:400}.myrank small{font-size:15px;opacity:.8}
 
 .namewarn{background:#ffc85a1f;border-radius:10px;padding:8px 10px;margin:10px 0 6px;text-align:center;line-height:1.5}
+
+.freebox{margin:14px 0 4px;padding:10px 12px;border-radius:14px;background:#ffffff12;border:1px dashed var(--line);text-align:center}.freebox>b{font-family:Jua;font-size:19px;color:var(--gold);font-weight:400}.freebox .acts{justify-content:center;flex-wrap:wrap}.freebox .big{font-size:17px;min-height:46px;padding:0 14px}
