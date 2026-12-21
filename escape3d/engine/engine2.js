@@ -240,7 +240,7 @@ export async function runGame(cfg) {
   const LSJ = (k, d) => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } };
   const myCls = () => (LSJ('hub-cfg', {}) || {}).cls || '';
   const myPid = () => { let p = ''; try { p = localStorage.getItem('esc3d2-pid') || ''; if (!p) { p = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('esc3d2-pid', p); } } catch (e) { } return p; };
-  const myName = () => { try { const n = localStorage.getItem('esc3d2-name'); if (n) return n; } catch (e) { } const pr = LSJ('hub-profile', null); return pr && pr.name ? `${pr.num ? pr.num + '번 ' : ''}${pr.name}`.slice(0, 10) : ''; };
+  const myName = () => { try { const n = localStorage.getItem('esc3d2-name'); if (n) return n; } catch (e) { } return ''; };
   const rankUrl = () => cfg.rankUrl || window.ESC_RANK_URL || RANK_URL;
   async function rankCall(body) { const u = rankUrl(); if (!u) return null; try { const r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ g: cfg.id, cls: myCls(), pid: myPid() }, body)) }); return await r.json(); } catch (e) { return { ok: false, msg: String(e) }; } }
   function rankTable(P, label) { if (!P) return `<p class="small">학급 코드로 반에 들어오면 <b>우리 반 순위</b>도 볼 수 있어요.</p>`; if (!P.total) return '<p class="small">아직 기록이 없어요. 첫 번째 탈출자가 되어 보세요!</p>';
@@ -258,7 +258,7 @@ export async function runGame(cfg) {
     setTimeout(() => {
       const h = hintTotal(); const stars = h === 0 ? 3 : h <= 3 ? 2 : 1; const T = cfg.titles || ['🏆 전설의 탈출 마스터', '🕵️ 명탐정', '🔎 꼬마 탐정', '💪 끈기의 도전자']; const title = h === 0 ? T[0] : h <= 3 ? T[1] : h <= 6 ? T[2] : T[3];
       openModal(`<h2>🎉 탈출 성공!</h2><p class="starline">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p><p style="text-align:center;font-family:Jua;font-size:22px">칭호: ${title}</p><div class="q" style="text-align:center">걸린 시간 <b>${fmt(S.t)}</b> · 쓴 힌트 <b>${h}개</b><br><small>${cfg.rooms.map((r, i) => `${r.name} ${S.hints[i]}개`).join(' · ')}</small></div>${cfg.winText || ''}
-        <div class="ansrow"><input id="nm" maxlength="10" placeholder="이름 (예: 3번 지민)"><button class="big" id="sv" type="button">기록 남기기</button></div><div id="rk"></div>
+        <p class="small namewarn">⚠️ 여기 적은 이름은 <b>우리 반·전체 순위표에서 다른 친구들에게 보여요.</b> 실명 대신 <b>별명</b>을 적어도 괜찮아요!</p><div class="ansrow"><input id="nm" maxlength="10" placeholder="별명 (예: 번개토끼, 별빛탐정)"><button class="big" id="sv" type="button">기록 남기기</button></div><div id="rk"></div>
         <div class="acts"><button class="ghost" id="again" type="button">처음부터 다시</button>${cfg.homeUrl ? `<a class="ghost lnk" href="${cfg.homeUrl}">다른 방탈출 고르기</a>` : ''}</div>`, r => {
         const nm = r.querySelector('#nm'); nm.value = myName(); const RB = rankBox(r); if (rankUrl()) RB.load();
         r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; const RB2 = rankBox(r, rec); if (rankUrl()) RB2.load({ a: 'rec', n, t: rec.t, h }); };
