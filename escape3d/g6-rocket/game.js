@@ -211,15 +211,18 @@ function rocketErector(c, lite) {
 function transporter(c, lite) {
   const { THREE, M, box, cyl, at } = c; const g = new THREE.Group(); const R = {};
   const bm = M(0x2f3a45, { r: .6, m: .35 }), ym = M(0xf2b705, { r: .55, m: .25 }), wh = M(0x1c1d20, { r: .8 }), hz = M(0xffffff, { map: hazardTex(c, [10, 1]) });
+  const tm = c.MD && c.MD('transporter'); if (tm) { g.add(c.byName(tm, 'tbed')); const ax = c.byName(tm, 'taxle'); for (let z = -16.5; z <= 16.5; z += 3) for (const x of [-2.2, 2.2]) { const a = ax.clone(); a.position.set(x, 0, z); g.add(a); } } else {
   g.add(at(box(6, .55, 34.6, bm), 0, 1.12, -.1)); g.add(at(box(6.04, .14, 34.64, hz), 0, 1.33, -.1));
   for (let z = -16.5; z <= 16.5; z += 3) for (const x of [-2.2, 2.2]) { const b = at(box(.9, .6, 2.2, ym), x, .62, z); g.add(b); if (!lite) for (const dz of [-.6, .6]) { const w = cyl(.32, .32, .22, wh, 14); w.rotation.z = Math.PI / 2; w.position.set(x + (x < 0 ? -.5 : .5), .34, z + dz); g.add(w); } }
   /* 유압 기둥 받침 */ for (const x of [-1.8, 1.8]) g.add(at(box(.6, .5, .9, M(0x37474f, { m: .4 })), x, 1.6, 4.5));
+  }
   /* 운전칸 */
   const cab = new THREE.Group(); cab.position.set(2.1, 1.4, 18.6); g.add(cab); R.cab = cab;
   const cm = M(0xf2b705, { r: .5, m: .2 }), gl = new THREE.MeshStandardMaterial({ color: 0xaad4ff, roughness: .05, metalness: .1, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide });
+  if (tm) cab.add(c.byName(tm, 'tcab')); else {
   cab.add(at(box(2.6, .25, 2.6, cm), 0, .12, 0)); cab.add(at(box(2.7, .22, 2.7, cm), 0, 2.45, 0));
   for (const [x, z] of [[-1.25, -1.25], [1.25, -1.25], [-1.25, 1.25], [1.25, 1.25]]) cab.add(at(box(.12, 2.3, .12, cm), x, 1.3, z));
-  cab.add(at(box(2.5, .7, .06, cm), 0, .55, 1.27)); cab.add(at(box(2.5, .7, .06, cm), 0, .55, -1.27)); cab.add(at(box(.06, .7, 2.5, cm), 1.27, .55, 0)); cab.add(at(box(.06, .7, 2.5, cm), -1.27, .55, 0));
+  cab.add(at(box(2.5, .7, .06, cm), 0, .55, 1.27)); cab.add(at(box(2.5, .7, .06, cm), 0, .55, -1.27)); cab.add(at(box(.06, .7, 2.5, cm), 1.27, .55, 0)); cab.add(at(box(.06, .7, 2.5, cm), -1.27, .55, 0)); }
   for (const [w, x, z, ry] of [[2.5, 0, 1.27, 0], [2.5, 0, -1.27, 0], [2.5, 1.27, 0, Math.PI / 2], [2.5, -1.27, 0, Math.PI / 2]]) { const p = plane(c, w, 1.45, gl, x, 1.62, z, ry); p.renderOrder = 3; cab.add(p); }
   const dash = at(box(2.2, .35, .5, M(0x263238, { r: .5 })), 0, .95, 1.0); dash.rotation.x = -.35; cab.add(dash);
   R.dashScr = screen(c, .7, .26, 256, 96, (q, w, h) => { q.fillStyle = '#04140a'; q.fillRect(0, 0, w, h); TXT(q, '이송 준비', w / 2, 30, 26, '#7CFF8A'); TXT(q, '속도 0 km/h', w / 2, 70, 22, '#7CFF8A'); }); R.dashScr.position.set(.4, 1.16, .88); R.dashScr.rotation.set(-1.0, Math.PI, 0); cab.add(R.dashScr);
@@ -390,7 +393,7 @@ const room1 = {
   bounds: { type: 'rect', hw: 5.5, hd: 8 },
   start: { x: .6, z: .6, yaw: 0 },
   backStart: { x: 2.2, z: 4.0, yaw: Math.PI / 2 },
-  bg: 0x0c1118, exposure: 1.25, models: ['forklift'], decoys: ['shaker', 'lockers', 'gown'],
+  bg: 0x0c1118, exposure: 1.25, models: ['forklift', 'transporter'], decoys: ['shaker', 'lockers', 'gown'],
   intro: '삐삐! “발사 전 봉인 모드: 새벽 4시까지 모든 문이 잠깁니다.” 주머니 속 무전기가 지지직거려요…',
   hints: [
     '하얀 <b>화이트보드</b>와 <b>운송 상자</b> 옆면의 길이를 보세요. 진공 체임버 옆 <b>시험 기록판</b>도 읽어 봐요. 문은 <b>에어 샤워</b> 한 곳뿐이에요.',
@@ -514,7 +517,7 @@ const room2 = {
   bounds: { type: 'rect', hw: 13, hd: 22 },
   start: { x: -11.4, z: -8, yaw: -Math.PI / 2 },
   backStart: { x: 11.4, z: 6, yaw: Math.PI / 2 },
-  bg: 0x05080e, exposure: 1.2, models: ['forklift'], decoys: ['bottles', 'scaffold', 'forklift', 'tminus'],
+  bg: 0x05080e, exposure: 1.2, models: ['forklift', 'transporter'], decoys: ['bottles', 'scaffold', 'forklift', 'tminus'],
   intro: '높이 24 m, 커다란 조립동이에요. 누워 있는 누리별 7호가 끝도 없이 길어요. 무전기 속삭임이 더 또렷해졌어요…',
   hints: [
     '서쪽 벽의 파란 <b>컨테이너</b>(누설 점검 장비)는 문이 벽을 보고 있어서 못 열어요. <b>크레인 조종판</b> 옆 <b>작업 쪽지</b>를 읽고 크레인으로 옮겨요. 동쪽 벽 <b>2층 계단 문</b>의 휘장도 살펴봐요.',
@@ -723,7 +726,7 @@ const room3 = {
   id: 'old', name: '1호 기념 통제실',
   bounds: { type: 'rect', hw: 4.5, hd: 9 },
   start: { x: 2.2, z: -7.4, yaw: Math.PI },
-  bg: 0x0a0806, exposure: 1.2, models: ['forklift'], decoys: ['phone', 'globe', 'clock'],
+  bg: 0x0a0806, exposure: 1.2, models: ['forklift', 'transporter'], decoys: ['phone', 'globe', 'clock'],
   intro: '삐걱— 30년 전 누리별 1호를 쏘아 올리던 통제실이에요. 낡은 콘솔에 초록 글씨가 깜빡이고, 남쪽 창밖으로 별이 쏟아질 듯해요.',
   hints: [
     '<b>녹음기</b>와 <b>타자기</b>로 1호 이야기를 알아봐요. 북서쪽 <b>유물 진열장</b>은 동쪽 벽 <b>별자리 판</b>과 남쪽 <b>창밖 하늘</b>을 견주어 열어요. <b>무전 중계기</b>에는 무전기를 꽂을 수 있어요.',

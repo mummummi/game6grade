@@ -4,7 +4,7 @@
    - 수첩(본 단서 다시 보기), 자물쇠 여러 종류, 방마다 단계 힌트
    - 기록(이름·시간·힌트) 순위, 이어하기 저장 */
 import { dressPerson } from './person.js?v=1';
-import { natureKit } from './nature.js?v=1';
+import { natureKit, tintGeo } from './nature.js?v=2';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 /* 물건의 실제 모양으로 바닥 높이를 재려면 빠른 광선 검사(three-mesh-bvh)가 필요해요. 못 불러오면 예전처럼 평평한 바닥으로 움직여요. */
@@ -136,7 +136,7 @@ export async function runGame(cfg) {
   const RS = cfg.rooms.map((room, i) => {
     const group = new THREE.Group(); group.visible = false; scene.add(group);
     const R = { room, i, group, colliders: [], inter: {}, pickables: [], sparks: [], refs: {} };
-    const ctx = { THREE, scene: group, camera, M, box, cyl, sph, at, faceTo, ctex, rnd, MD, nat: NAT, byName, dress: inner => dressPerson(THREE, MODELS.people, inner), rectRoom: o => rectRoom(ctx, o),
+    const ctx = { THREE, scene: group, camera, M, box, cyl, sph, at, faceTo, ctex, rnd, MD, nat: NAT, tint: (g, col, light = 0xeadbc4, dark = 0x2b2420) => tintGeo(THREE, g, col, light, dark), byName, dress: inner => dressPerson(THREE, MODELS.people, inner), rectRoom: o => rectRoom(ctx, o),
       col: (x, z, r) => R.colliders.push({ x, z, r }),
       obj(id, g, pt, label, range = 1.8) { g.traverse(o => { if (o.isMesh) { o.userData.oid = id; R.pickables.push(o); } }); R.inter[id] = { id, g, pt: [pt[0], pt[1]], label, range }; if (cfg.sparkles && id !== 'back' && !(room.decoys || []).includes(id) && !R.sparks.some(s => s[0] === id)) ctx.spark(id, [g.position.x, (room.sparkY || {})[id] ?? 2.0, g.position.z]); },
       spark(id, p) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false })); s.position.set(...p); s.userData.base = p[1]; group.add(s); R.sparks.push([id, s]); } };
