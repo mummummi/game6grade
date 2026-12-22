@@ -3,6 +3,8 @@
    - 방 안 물건 조사(헛다리 포함), 소지품 고르기 → 물건에 쓰기, 소지품끼리 합치기
    - 수첩(본 단서 다시 보기), 자물쇠 여러 종류, 방마다 단계 힌트
    - 기록(이름·시간·힌트) 순위, 이어하기 저장 */
+import { dressPerson } from './person.js?v=1';
+import { natureKit } from './nature.js?v=1';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 /* 물건의 실제 모양으로 바닥 높이를 재려면 빠른 광선 검사(three-mesh-bvh)가 필요해요. 못 불러오면 예전처럼 평평한 바닥으로 움직여요. */
@@ -73,9 +75,10 @@ export async function runGame(cfg) {
   /* 모델 불러오기 (모든 방) */
   const MODELS = {}; const MLIST = [...new Set(cfg.rooms.flatMap(r => r.models || []))];
   { const ld = new GLTFLoader(); let n = 0; const sb = $('startBtn'); const base = cfg.modelBase || 'models/';
-    const heroBase = cfg.heroBase || '../engine/models/'; const ALL = [...MLIST, 'hero'];
-    await Promise.all(ALL.map(k => new Promise(res => { const bs = k === 'hero' ? heroBase : base; const ok = g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh && o.material) o.material = LOWQ ? (Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material)) : o.material.clone(); }); n++; sb.textContent = `3D 소품 불러오는 중… ${n}/${ALL.length}`; res(); }, fail = () => { n++; res(); };
+    const heroBase = cfg.heroBase || '../engine/models/'; const ALL = [...MLIST, 'hero', 'people', 'nature'];
+    await Promise.all(ALL.map(k => new Promise(res => { const bs = k === 'hero' || k === 'people' || k === 'nature' ? heroBase : base; const ok = g => { MODELS[k] = g.scene; g.scene.traverse(o => { if (o.isMesh && o.material) o.material = LOWQ ? (Array.isArray(o.material) ? o.material.map(toLambert) : toLambert(o.material)) : o.material.clone(); }); n++; sb.textContent = `3D 소품 불러오는 중… ${n}/${ALL.length}`; res(); }, fail = () => { n++; res(); };
       ld.load(`${bs}${k}.glb`, ok, undefined, () => { import(new URL(`${bs}${k}.glb.js`, location.href).href).then(m => { const s = atob(m.default), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); ld.parse(u.buffer, '', ok, fail); }).catch(fail); }); }))); }
+  const NAT = natureKit(THREE, MODELS.nature);
   const MD = k => { if (!MODELS[k]) return null; const c = MODELS[k].clone(true); c.traverse(o => { if (o.isMesh && o.material) o.material = o.material.clone(); }); return c; };
 
   /* 상태 (이어하기 저장) */
@@ -133,7 +136,7 @@ export async function runGame(cfg) {
   const RS = cfg.rooms.map((room, i) => {
     const group = new THREE.Group(); group.visible = false; scene.add(group);
     const R = { room, i, group, colliders: [], inter: {}, pickables: [], sparks: [], refs: {} };
-    const ctx = { THREE, scene: group, camera, M, box, cyl, sph, at, faceTo, ctex, rnd, MD, byName, rectRoom: o => rectRoom(ctx, o),
+    const ctx = { THREE, scene: group, camera, M, box, cyl, sph, at, faceTo, ctex, rnd, MD, nat: NAT, byName, dress: inner => dressPerson(THREE, MODELS.people, inner), rectRoom: o => rectRoom(ctx, o),
       col: (x, z, r) => R.colliders.push({ x, z, r }),
       obj(id, g, pt, label, range = 1.8) { g.traverse(o => { if (o.isMesh) { o.userData.oid = id; R.pickables.push(o); } }); R.inter[id] = { id, g, pt: [pt[0], pt[1]], label, range }; if (cfg.sparkles && id !== 'back' && !(room.decoys || []).includes(id) && !R.sparks.some(s => s[0] === id)) ctx.spark(id, [g.position.x, (room.sparkY || {})[id] ?? 2.0, g.position.z]); },
       spark(id, p) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false })); s.position.set(...p); s.userData.base = p[1]; group.add(s); R.sparks.push([id, s]); } };

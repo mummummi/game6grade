@@ -39,7 +39,7 @@ function person(c, o = {}) {
   for (const k of [-1, 1]) head.add(at(sph(.024, M(0xff9e80, { r: .9 }), 8), k * .1, -.05, .13));
   const mouth = new THREE.Mesh(new THREE.TorusGeometry(.035, .01, 6, 10, Math.PI), M(0xb71c1c)); mouth.position.set(0, -.075, .155); mouth.rotation.z = Math.PI; head.add(mouth);
   const arms = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(k * .23, hip + .56, 0); inner.add(p); p.add(at(box(o.robe ? .14 : .1, .5, o.robe ? .15 : .11, top), 0, -.24, 0)); p.add(at(sph(.055, skin, 10), 0, -.51, 0)); return p; });
-  return { g, arms, head, mouth, inner };
+  if (c.dress) c.dress(inner); return { g, arms, head, mouth, inner };
 }
 /* 위가 뚫린 그릇 */
 function cup(c, rt, rb, h, m, seg = 24) { const { THREE } = c; const g = new THREE.Group(); const mm = m.clone(); mm.side = THREE.DoubleSide; g.add(new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg, 1, true), mm)); const bt = new THREE.Mesh(new THREE.CircleGeometry(rb, seg), m); bt.rotation.x = -Math.PI / 2; bt.position.y = -h / 2 + .005; g.add(bt); return g; }

@@ -59,18 +59,18 @@ function person(c, o = {}) {
   if (o.cap) { const cm = M(o.cap, { r: .6 }); const crown = at(cyl(.2, .18, .1, cm, 20), 0, .17, -.01); head.add(crown); const top2 = at(cyl(.215, .2, .03, cm, 20), 0, .23, -.01); head.add(top2); const band = at(cyl(.182, .182, .035, M(0xffc107, { r: .3, m: .3 }), 20), 0, .14, -.01); head.add(band); const brim = new THREE.Mesh(new THREE.CylinderGeometry(.13, .13, .015, 16, 1, false, -Math.PI / 2, Math.PI), M(0x111111, { r: .3 })); brim.position.set(0, .13, .1); brim.rotation.x = .18; head.add(brim); head.add(at(sph(.025, M(0xffd54f, { r: .3, m: .4 }), 8), 0, .19, .19)); }
   const party = null;
   const arms = [-1, 1].map(k => { const p = new THREE.Group(); p.position.set(k * .23, hip + .56, 0); inner.add(p); p.add(at(box(.1, .5, .11, top), 0, -.24, 0)); p.add(at(sph(.055, skin, 10), 0, -.51, 0)); return p; });
-  return { g, arms, head, mouth, inner, eyeOpen, party };
+  if (c.dress) c.dress(inner); return { g, arms, head, mouth, inner, eyeOpen, party };
 }
 function grassTuft(c, col = 0x7c8f3a) { const { THREE, M } = c; const g = new THREE.Group(); const m = M(col, { r: .9, side: THREE.DoubleSide }); for (let i = 0; i < 5; i++) { const p = new THREE.Mesh(new THREE.PlaneGeometry(.06, .35 + rr() * .2), m); p.position.set((rr() - .5) * .2, .17, (rr() - .5) * .2); p.rotation.set((rr() - .5) * .4, rr() * 3, (rr() - .5) * .5); g.add(p); } return g; }
 const nz3 = (x, y, z) => Math.sin(x * 1.7 + y * .3) * Math.cos(z * 1.3 - x * .4) * .5 + Math.sin(y * 2.3 + z * .9) * .3 + Math.sin(x * 3.1 - z * 2.7 + y) * .2;
-function boulder(c, s, m, seed = 1) { const { THREE } = c; const geo = new THREE.IcosahedronGeometry(s, 1); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const k = 1 + .22 * nz3(x * 3 + seed, y * 3, z * 3 - seed); p.setXYZ(i, x * k, y * k * .75, z * k); } geo.computeVertexNormals(); return new THREE.Mesh(geo, m); }
-function roundTree(c, h, rad, col, trunkCol = 0x5d4037) { const { THREE, M, cyl, at } = c; const g = new THREE.Group(); g.add(at(cyl(rad * .12, rad * .16, h * .45, M(trunkCol, { r: .9 }), 7), 0, h * .22, 0)); const lm = M(col, { r: .85 }); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(rad * (.62 + rr() * .3), 1), lm); b.position.set((rr() - .5) * rad * .8, h * .55 + rr() * h * .3, (rr() - .5) * rad * .8); g.add(b); } return g; }
+function boulder(c, s, m, seed = 1) { if (c.nat) return c.nat.rock(s, m, seed); const { THREE } = c; const geo = new THREE.IcosahedronGeometry(s, 1); const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); const k = 1 + .22 * nz3(x * 3 + seed, y * 3, z * 3 - seed); p.setXYZ(i, x * k, y * k * .75, z * k); } geo.computeVertexNormals(); return new THREE.Mesh(geo, m); }
+function roundTree(c, h, rad, col, trunkCol = 0x5d4037) { const { THREE, M, cyl, at } = c; if (c.nat) return c.nat.tree(h, rad, M(col, { r: .85 }), M(trunkCol, { r: .9 }), rr); const g = new THREE.Group(); g.add(at(cyl(rad * .12, rad * .16, h * .45, M(trunkCol, { r: .9 }), 7), 0, h * .22, 0)); const lm = M(col, { r: .85 }); for (let i = 0; i < 4; i++) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(rad * (.62 + rr() * .3), 1), lm); b.position.set((rr() - .5) * rad * .8, h * .55 + rr() * h * .3, (rr() - .5) * rad * .8); g.add(b); } return g; }
 function house(c, w, d, wallM, roofM, o = {}) { const { THREE, box, at } = c; const h = new THREE.Group(); h.add(at(box(w, 1.9, d, wallM), 0, .95, 0)); const rf = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * .78, 1.1, 4), roofM); rf.rotation.y = Math.PI / 4; rf.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d)); rf.position.y = 2.45; h.add(rf); if (o.winM) for (const k of [-.45, .45]) h.add(at(box(.5, .5, .02, o.winM), k * w * .7, 1.1, d / 2 + .02)); return h; }
 const HITM = { m: null }; function hit(c, g, w, h, d, x = 0, y = 0, z = 0) { if (!HITM.m) HITM.m = new c.THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }); const m = new c.THREE.Mesh(new c.THREE.BoxGeometry(w, h, d), HITM.m); m.position.set(x, y, z); g.add(m); return m; }
 function skySphere(c, tex, r = 56) { const { THREE } = c; const m = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 24), new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, depthWrite: false, fog: false })); m.renderOrder = -2; return m; }
 function snowTex(c, rep) { return c.ctex(256, 256, (g, w, h) => { g.fillStyle = '#f3f7fa'; g.fillRect(0, 0, w, h); for (let i = 0; i < 2200; i++) { g.fillStyle = `rgba(${rr() < .5 ? '170,190,210' : '255,255,255'},${.15 + rr() * .3})`; g.fillRect(rr() * w, rr() * h, 2, 2); } for (let i = 0; i < 30; i++) { g.fillStyle = 'rgba(190,205,222,.18)'; g.beginPath(); g.ellipse(rr() * w, rr() * h, 20 + rr() * 30, 6 + rr() * 8, rr() * 3, 0, 7); g.fill(); } }, rep); }
 const SV = (vb, w, inner, bg = '#fffdf6') => `<svg viewBox="${vb}" width="${w}" style="max-width:100%;display:block;margin:6px auto;background:${bg};border-radius:10px">${inner}</svg>`;
-function snowPine(c, h) { const { THREE, M, cyl, at } = c; const g = new THREE.Group(); g.add(at(cyl(h * .03, h * .05, h * .3, M(0x5d4037, { r: .9 }), 6), 0, h * .15, 0)); const gm = M(0x2f5a3a, { r: .85 }), sm2 = M(0xf6fafc, { r: .7 });
+function snowPine(c, h) { const { THREE, M, cyl, at } = c; if (c.nat) return c.nat.pine(h, M(0x2f5a3a, { r: .85 }), M(0xf6fafc, { r: .7 }), M(0x5d4037, { r: .9 })); const g = new THREE.Group(); g.add(at(cyl(h * .03, h * .05, h * .3, M(0x5d4037, { r: .9 }), 6), 0, h * .15, 0)); const gm = M(0x2f5a3a, { r: .85 }), sm2 = M(0xf6fafc, { r: .7 });
   for (let i = 0; i < 4; i++) { const r = h * (.3 - i * .06), y = h * (.25 + i * .18); const cn = new THREE.Mesh(new THREE.ConeGeometry(r, h * .3, 9), gm); cn.position.y = y + h * .15; g.add(cn); const sn = new THREE.Mesh(new THREE.ConeGeometry(r * .82, h * .12, 9), sm2); sn.position.y = y + h * .24; g.add(sn); } return g; }
 function railing(c, len, h, m, n) { const { THREE, box, at } = c; const g = new THREE.Group(); g.add(at(box(len, .08, .1, m), 0, h, 0)); const k = n || Math.max(2, Math.round(len / .35)); for (let i = 0; i <= k; i++) g.add(at(box(.04, h, .04, m), -len / 2 + len * i / k, h / 2, 0)); return g; }
 function frameBox(c, w, h, tex, fcol = 0x6d4c41) { const { THREE, M, box, at } = c; const g = new THREE.Group(); g.add(at(box(w + .1, h + .1, .04, M(fcol, { r: .6 })), 0, 0, 0)); const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), M(0xffffff, { r: .85, map: tex })); p.position.z = .025; g.add(p); return g; }
@@ -219,14 +219,15 @@ function fireman(c, o = {}) {
   const hip = .8, y = hip + .84; const yel = M(0xd9e021, { r: .5, e: 0x9aa400, ei: .25 });
   for (const yy of [hip + .12, hip + .4]) p.inner.add(at(cyl(.215, .215, .05, yel, 16), 0, yy, 0)); for (const k of [-1, 1]) p.inner.add(at(box(.16, .04, .18, yel), k * .085, .3, 0));
   p.inner.add(at(cyl(.09, .09, .55, M(0xe0b000, { r: .35, m: .5 }), 12), 0, hip + .35, -.26));
-  const helmet = new THREE.Group(); helmet.position.y = y; p.inner.add(helmet);
+  const helmet = new THREE.Group(); helmet.position.y = y; p.inner.add(helmet); const hmM = c.MD && c.MD('helmet'), mkM = c.MD && c.MD('mask');
+  if (hmM) helmet.add(hmM); else {
   helmet.add(at(new THREE.Mesh(new THREE.SphereGeometry(.205, 18, 9, 0, Math.PI * 2, 0, Math.PI / 2), M(0xffc61a, { r: .35 })), 0, .04, -.01));
   const brim = at(cyl(.25, .25, .025, M(0xffc61a, { r: .35 }), 20), 0, .04, -.03); helmet.add(brim);
-  helmet.add(at(box(.06, .04, .04, M(0xffffff, { e: 0xffffff, ei: 1 })), 0, .12, .19));
-  const mask = new THREE.Group(); mask.position.y = y; p.inner.add(mask);
+  helmet.add(at(box(.06, .04, .04, M(0xffffff, { e: 0xffffff, ei: 1 })), 0, .12, .19)); }
+  const mask = new THREE.Group(); mask.position.y = y; p.inner.add(mask); if (mkM) mask.add(mkM); else {
   const vis = sph(.19, new THREE.MeshStandardMaterial({ color: 0x0c1014, roughness: .08, metalness: .6 }), 18); vis.scale.set(1, 1.12, .78); vis.position.set(0, -.02, .06); mask.add(vis);
   const snout = at(cyl(.06, .075, .12, M(0x2a2f34, { r: .5 }), 14), 0, -.1, .2); snout.rotation.x = Math.PI / 2; mask.add(snout); mask.add(at(cyl(.035, .035, .02, M(0x9aa3ab, { m: .7 }), 12), 0, -.1, .27).rotateX(Math.PI / 2));
-  const hose = new THREE.Mesh(new THREE.TorusGeometry(.18, .022, 6, 14, Math.PI * .8), M(0x1d1f22, { r: .7 })); hose.position.set(.1, -.3, .05); hose.rotation.set(0, Math.PI / 2, 1.9); mask.add(hose);
+  const hose = new THREE.Mesh(new THREE.TorusGeometry(.18, .022, 6, 14, Math.PI * .8), M(0x1d1f22, { r: .7 })); hose.position.set(.1, -.3, .05); hose.rotation.set(0, Math.PI / 2, 1.9); mask.add(hose); }
   const eyes = []; for (const k of [-1, 1]) { const e = sprite(c, glowTex(c, '220,240,255'), .13, 1); e.position.set(k * .07, .02, .22); mask.add(e); eyes.push(e); }
   Object.assign(p, { helmet, mask, eyes }); return compactPerson(c, p, [mask]);
 }
@@ -234,7 +235,7 @@ function fireman(c, o = {}) {
 function compactPerson(c, p, skip = []) { const f = flatten(c, p.inner, [...p.arms, ...skip]); p.g.remove(p.inner); p.g.add(f); p.inner = f; return p; }
 /* 손전등을 든 아이 */
 function kid(c, o) { const p = person(c, { s: .88, top: o.top, bot: o.bot ?? 0x37474f, hair: o.hair ?? 0x1c1815, bob: o.bob, pony: o.pony, shoe: 0x37474f, glasses: o.glasses });
-  if (o.hat) p.head.add(at3(new c.THREE.Mesh(new c.THREE.SphereGeometry(.185, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), c.M(o.hat, { r: .9 })), 0, .03, 0));
+  if (o.hat) p.head.add(at3(new c.THREE.Mesh(new c.THREE.SphereGeometry(.203, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), c.M(o.hat, { r: .9 })), 0, .03, 0));
   const fl = new c.THREE.Group(); fl.position.set(0, -.52, .08); p.arms[1].add(fl); fl.add(c.at(c.cyl(.025, .025, .14, c.M(0x37474f), 8), 0, 0, 0).rotateX(Math.PI / 2)); const gl = sprite(c, glowTex(c, '255,244,214'), .55, .95); gl.material.fog = false; gl.position.z = .1; fl.add(gl); p.arms[1].rotation.x = -.9; p.glow = gl; return compactPerson(c, p); }
 
 /* ---------- 강당 전체(방 2와 방 3이 함께 써요) ---------- */
@@ -528,7 +529,7 @@ const room1 = {
   bounds: { type: 'rect', hw: 5.5, hd: 3.5 },
   start: { x: -2.4, z: .9, yaw: -Math.PI / 2 + .25 },
   backStart: { x: 4.4, z: .9, yaw: Math.PI / 2 },
-  bg: 0x05070a, exposure: 1.2, models: [], decoys: ['shelf', 'mats'],
+  bg: 0x05070a, exposure: 1.2, models: ['helmet', 'mask'], decoys: ['shelf', 'mats'],
   intro: '…으음. 깜깜한 체육 창고 매트 더미 속이에요. 숨바꼭질 하다 잠들었나 봐요! 문틈으로 하얀 연기가 스며들고, 빨간 불빛이 번쩍번쩍…',
   hints: [
     '매트 위 <b>내 캠프 가방</b>부터 열어 봐요. <b>헤드랜턴</b>을 골라 들면 깜깜한 벽의 <b>공 점검표</b>를 읽을 수 있어요.',
@@ -643,7 +644,7 @@ const room2 = {
   bounds: { type: 'rect', hw: HW, hd: HD },
   start: { x: -15.6, z: STORE_Z, yaw: -Math.PI / 2 },
   backStart: { x: -13, z: 9.5, yaw: 0 },
-  bg: 0x05070b, exposure: 1.15, models: [], decoys: ['exit', 'stairs', 'piano', 'eden', 'balcony'],
+  bg: 0x05070b, exposure: 1.15, models: ['helmet', 'mask'], decoys: ['exit', 'stairs', 'piano', 'eden', 'balcony'],
   intro: '강당은 하얀 연기로 뿌옇고 비상등만 켜져 있어요. 텐트 36동은 텅 비었고… 강당 한가운데서 주황빛이 일렁여요. 불이야?!',
   hints: [
     '강당 한가운데 <b>주황 불빛</b>, 남쪽 벽 <b>화재 수신기</b>, 서쪽 벽 <b>포스터</b>를 살펴봐요. 그리고 무대 앞에서 연기를 뿜는 <b>검은 기계</b>의 정체를 따져 봐요. 서쪽 벽 높은 <b>농구 골대</b> 그물 속도 비춰 봐요.',
@@ -793,7 +794,7 @@ const room3 = {
   bounds: { type: 'rect', hw: HW, hd: 2.25 },
   start: { x: -15.9, z: -1.4, yaw: -Math.PI / 2 },
   backStart: { x: -15.9, z: -1.4, yaw: -Math.PI / 2 },
-  bg: 0x05070b, exposure: 1.15, models: [], decoys: ['rail', 'cutouts2'],
+  bg: 0x05070b, exposure: 1.15, models: ['helmet', 'mask'], decoys: ['rail', 'cutouts2'],
   intro: '2층 관람석. 난간 너머로 연기 낀 강당이 내려다보여요. 그런데 관람석 의자마다… 아이들이 줄지어 서 있어요!',
   hints: [
     '관람석의 아이들은 정말 아이일까요? 맨 끝에 선 <b>서른일곱 번째</b>도 꼭 살펴봐요. 가운데 <b>방송·조명실</b> 문은 열쇠가 있어야 열려요(강당 농구 골대 그물!).',
