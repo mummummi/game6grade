@@ -127,7 +127,9 @@ let _frondM = null;
 function frondMat(c) { if (_frondM) return _frondM; const t = c.ctex(256, 64, (g, w, h) => { g.clearRect(0, 0, w, h); g.lineCap = 'round'; for (let x = 4; x < w - 6; x += 6) { const a = (1 - x / w * .75) * 28; for (const s of [-1, 1]) { g.strokeStyle = (x / 6) % 2 ? '#3f9a3a' : '#2c7a2e'; g.lineWidth = 3.2; g.beginPath(); g.moveTo(x, 32); g.lineTo(x + 12, 32 + s * a); g.stroke(); } } g.strokeStyle = '#6b8e23'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, 32); g.lineTo(w, 32); g.stroke(); }); const m = c.M(0xffffff, { r: .8, map: t, side: c.THREE.DoubleSide }); m.alphaTest = .4; _frondM = m; return m; }
 function plankTex(c, rep) { return c.ctex(256, 256, (g, w, h) => { g.fillStyle = '#8a6238'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 32) { g.fillStyle = `rgb(${150 + c.rnd(-15, 15) | 0},${110 + c.rnd(-12, 12) | 0},${68 + c.rnd(-10, 10) | 0})`; g.fillRect(0, y + 2, w, 28); g.strokeStyle = 'rgba(80,50,25,.35)'; g.lineWidth = 1.5; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(0, y + 6 + k * 6); g.bezierCurveTo(w * .3, y + 4 + k * 6, w * .6, y + 9 + k * 6, w, y + 6 + k * 6); g.stroke(); } } g.strokeStyle = '#5d3d20'; g.lineWidth = 14; g.strokeRect(0, 0, w, h); g.lineWidth = 10; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, h); g.stroke(); }, rep); }
 /* 무릎 꿇은 단봉낙타 */
-function camel(c) {
+/* 블렌더 모델 (파일이 없으면 예전 도형) */
+function camel(c) { const m = c.MD && c.MD('camelSit'); if (!m) return camelOld(c); const g = new c.THREE.Group(); m.rotation.y = Math.PI / 2; g.add(m); return { g, head: c.byName(m, 'head'), neck: new c.THREE.Group() }; }
+function camelOld(c) {
   const { THREE, M, box, cyl, sph, at, ctex } = c; const g = new THREE.Group(); const fur = M(0xc99a5b, { r: .95 }), dk = M(0x8d6236, { r: .95 });
   const body = sph(.55, fur, 20); body.scale.set(1.55, .78, .9); body.position.set(0, .62, 0); g.add(body);
   const hump = sph(.42, fur, 16); hump.scale.set(1.1, .9, .85); hump.position.set(-.05, 1.05, 0); g.add(hump);
@@ -145,7 +147,9 @@ function camel(c) {
   return { g, head, neck };
 }
 /* 앉은 고양이 */
-function catMesh(c, col = 0xd9a35f) {
+/* 블렌더 모델 (파일이 없으면 예전 도형) */
+function catMesh(c, col = 0xd9a35f) { const m = c.MD && c.MD('catSit'); if (!m) return catMeshOld(c, col); const g = new c.THREE.Group(); g.add(m); return { g, head: c.byName(m, 'head'), tail: new c.THREE.Group() }; }
+function catMeshOld(c, col = 0xd9a35f) {
   const { THREE, M, cyl, sph, at } = c; const g = new THREE.Group(); const f = M(col, { r: .9 }), dk = M(0x8a5a2b, { r: .9 });
   const b = sph(.16, f, 14); b.scale.set(.9, 1.15, 1.2); b.position.set(0, .17, 0); g.add(b);
   const head = new THREE.Group(); head.position.set(0, .4, .1); g.add(head); head.add(sph(.1, f, 14));
@@ -192,7 +196,7 @@ const VIEWS_HTML = (ks = ['top', 'front', 'side']) => `<div style="display:flex;
 const PZ = -6.8;
 const room0 = {
   id: 'camp', name: '사막 발굴 캠프', bounds: { type: 'rect', hw: 9.5, hd: 8 }, start: { x: 0, z: 6.3, yaw: 0 }, backStart: { x: .9, z: -5.0, yaw: Math.PI }, bg: 0x9fd0f2, exposure: 1.0,
-  models: [],
+  models: ['catSit', 'camelSit'],
   decoys: ['jeep', 'barrels', 'trench'],
   intro: '🏜️ <b>사막 발굴 캠프</b><br>햇볕이 쨍쨍한 한낮이에요. 바로 앞에 <b>네페르카 여왕의 피라미드</b>가 우뚝 서 있어요. 원래 입구는 모래에 막혔대요. 카림 아저씨와 이모의 물건들을 살펴 다른 길을 찾아요!',
   hints: [
@@ -444,7 +448,7 @@ function carvingSVG() {
 }
 const room1 = {
   id: 'gallery', name: '피라미드 대회랑', bounds: { type: 'rect', hw: 1.65, hd: 7.6 }, start: { x: -.3, z: 6.6, yaw: 0 }, bg: 0x140d07, exposure: 1.3,
-  models: [],
+  models: ['catSit', 'camelSit'],
   decoys: ['anubis', 'jars'],
   intro: '🔺 <b>피라미드 대회랑</b><br>천장이 까마득히 높고 폭은 좁은 돌 복도예요. 벽이 계단처럼 한 칸씩 안으로 좁아져요. 저 끝 큰 계단 위 낮은 통로는 <b>내림돌</b>로 막혀 있어요. 뒤쪽 줄사다리로 언제든 캠프에 올라갈 수 있어요.',
   hints: [
@@ -649,7 +653,7 @@ function boat(c) {
 }
 const room2 = {
   id: 'queen', name: '여왕의 방', bounds: { type: 'rect', hw: QW, hd: QD }, start: { x: 4.4, z: 1.3, yaw: Math.PI / 2 }, bg: 0x0a0605, exposure: 1.35,
-  models: [],
+  models: ['catSit', 'camelSit'],
   decoys: ['beams', 'basket'],
   intro: '👑 <b>여왕의 방</b><br>붉은 화강암 방이에요. 공기가 무겁고 숨이 조금 답답해요. 바닥 촛불은 꺼져 있고 석관 위 촛불만 가물가물… 이모는 어디 있을까요? (손전등을 골라 비춰 봐요)',
   hints: [

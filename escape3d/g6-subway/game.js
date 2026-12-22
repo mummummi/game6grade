@@ -128,7 +128,7 @@ function nameBoard(c, w, h, main, sub, o = {}) { return screen(c, w, h, 1024, Ma
   q.strokeStyle = '#3a332a'; q.lineWidth = 8; q.strokeRect(4, 4, W - 8, H - 8); }); }
 
 /* 1991년 광고·포스터(바랜 색) */
-function oldPoster(c, w, h, kind) { return screen(c, w, h, 300, Math.round(300 * h / w), (q, W, H) => {
+function oldPoster(c, w, h, kind) { const img = new Image(); const pw = w > h ? 720 : 480, ph = Math.round(pw * h / w); const draw = (q, W, H) => {
   const P = {
     tv: ['#1f3a5f', '컬러 텔레비전', '온 가족이 총천연색으로!', '별빛전자 1991', '#ffd54f'],
     rice: ['#6d8b3a', '우리 쌀 우리 힘', '아침밥 꼭 먹어요', '1991 농촌 사랑', '#fff8e1'],
@@ -137,11 +137,16 @@ function oldPoster(c, w, h, kind) { return screen(c, w, h, 300, Math.round(300 *
     farm: ['#2e7d32', '땅속에서 자란 딸기', '달무리 팜 · 지하 스마트팜', '흙 대신 물, 해 대신 LED', '#ffcdd2'],
     school: ['#4a148c', '중학교 입학을 축하해요', '새 교복 맞춤 · 별빛 교복', '2027년 3월', '#e1bee7'],
   }[kind];
+  /* 제미나이로 그린 광고 그림(img/ad_*.webp) + 글자. 그림이 아직 없으면 글자만 있는 예전 모습 */
+  if (img.complete && img.naturalWidth) { q.fillStyle = P[0]; q.fillRect(0, 0, W, H);
+    if (W > H) { const s = H * 1.45; q.drawImage(img, 0, img.naturalHeight * .15, img.naturalWidth, img.naturalHeight * .69, 0, 0, s, H); const gr = q.createLinearGradient(s * .82, 0, s, 0); gr.addColorStop(0, P[0] + '00'); gr.addColorStop(1, P[0]); q.fillStyle = gr; q.fillRect(s * .8, 0, s * .21, H); const cx = s + (W - s) / 2, tw = W - s - 14; const T = (x, y, z, cl) => TXT(q, x, cx, y, Math.min(z, tw / x.length * 1.25), cl); T(P[1], H * .3, 46, P[4]); T(P[2], H * .57, 28, '#fff'); T(P[3], H * .82, 20, 'rgba(255,255,255,.85)'); }
+    else { q.drawImage(img, 0, 0, W, W); q.fillStyle = P[0]; q.fillRect(0, W * .93, W, H); q.fillStyle = P[4]; q.fillRect(0, W * .93, W, 5); const b = W * .93, d = H - b; TXT(q, P[1], W / 2, b + d * .33, Math.min(54, W / P[1].length * 1.25), P[4]); TXT(q, P[2], W / 2, b + d * .62, Math.min(26, W / P[2].length * 1.4), '#fff'); TXT(q, P[3], W / 2, b + d * .85, 19, 'rgba(255,255,255,.85)'); }
+    q.fillStyle = 'rgba(120,100,60,.12)'; q.fillRect(0, 0, W, H); return; }
   q.fillStyle = P[0]; q.fillRect(0, 0, W, H); q.fillStyle = 'rgba(255,255,255,.08)'; for (let i = 0; i < 40; i++) q.fillRect(Math.random() * W, Math.random() * H, 2, 2);
   TXT(q, P[1], W / 2, H * .3, Math.min(34, W / P[1].length * 1.3), P[4]); TXT(q, P[2], W / 2, H * .52, Math.min(18, W / P[2].length * 1.6), '#fff'); TXT(q, P[3], W / 2, H * .82, 14, 'rgba(255,255,255,.8)');
   if (kind === 'farm') { q.fillStyle = '#e53935'; for (let i = 0; i < 5; i++) { q.beginPath(); q.arc(W * (.25 + i * .12), H * .68, 8, 0, 7); q.fill(); } q.fillStyle = '#d070ff'; q.fillRect(W * .2, H * .6, W * .6, 3); }
   if (kind === 'space') { q.fillStyle = '#fff'; q.beginPath(); q.moveTo(W * .5, H * .62); q.lineTo(W * .56, H * .74); q.lineTo(W * .44, H * .74); q.fill(); }
-  q.fillStyle = 'rgba(120,100,60,.18)'; q.fillRect(0, 0, W, H); }); }
+  q.fillStyle = 'rgba(120,100,60,.18)'; q.fillRect(0, 0, W, H); }; const o = screen(c, w, h, pw, ph, draw); img.onload = () => { const tx = o.material.map, cv = tx.image; draw(cv.getContext('2d'), cv.width, cv.height); tx.needsUpdate = true; }; img.src = `img/ad_${kind}.webp`; return o; }
 
 /* ---------- 선로(레일 두 줄 + 침목) ---------- */
 function rails(c, len, o = {}) {

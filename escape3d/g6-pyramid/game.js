@@ -14,7 +14,7 @@
      반전 ② 관 속 보물은 금이 아니라 씨앗 항아리와 별자리·농사 기록. 진짜 보물은 ‘지식’
      북쪽 벽이 가라앉고 별빛 쏟아지는 밤 사막으로 — 낙타와 모닥불 곁에서 박사님이 손을 흔들어요
    교과: 과학(식물의 구조와 기능, 여러 가지 기체) · 수학(비례배분, 분수의 나눗셈, 원주, 원그래프, 소수의 나눗셈) */
-import { flameAt, flameStep, TXT, label, screen, plane, sm, sprite, glowTex, noiseTex, person, skySphere, starSkyTex, moonSprite, fader, fadeTo, flatten, hitBox, modalOn, camApply, rr, setSeed } from '../engine/kit2.js?v=22';
+import { flameAt, flameStep, TXT, label, screen, plane, sm, sprite, glowTex, noiseTex, person, skySphere, starSkyTex, moonSprite, fader, fadeTo, flatten, hitBox, modalOn, camApply, rr, setSeed } from '../engine/kit2.js?v=23';
 const put = (p, o) => (p.add(o), o);
 
 const sandTex = (c, a, b, rep) => c.ctex(512, 512, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); for (let y = 0; y < 8; y++) for (let x = 0; x < 4; x++) { g.strokeStyle = b; g.lineWidth = 4; g.strokeRect(x * 128 + (y % 2) * 64, y * 64, 128, 64); } for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(120,90,40,${.05 + rr() * .12})`; g.fillRect(rr() * w, rr() * h, 3, 3); } }, rep);
@@ -34,7 +34,9 @@ function moteStep(arr, tt) { arr.forEach(m => { m.s.position.set(m.x + Math.sin(
 function lightBeam(c, P, from, to, rad, col, op) { const { THREE } = c; const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to); const len = a.distanceTo(b); const m = new THREE.Mesh(new THREE.CylinderGeometry(rad * .6, rad, len, 16, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: op, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); m.position.copy(a.clone().add(b).multiplyScalar(.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), a.clone().sub(b).normalize()); P.add(m); return m; }
 function goldPile(c, P, x, z, s) { const { THREE, M, cyl, sph, at } = c; const g = new THREE.Group(); g.position.set(x, 0, z); P.add(g); const mound = at(sph(.9 * s, M(0xe0b23a, { m: .2, r: .45, e: 0x3a2800, ei: .5 }), 16), 0, 0, 0); mound.scale.set(1.3, .5, 1.1); g.add(mound); const cm = M(0xffd54f, { m: .2, r: .45, e: 0x3a2800, ei: .5 }); for (let i = 0; i < 18; i++) { const co = at(cyl(.07, .07, .015, cm, 10), (rr() - .5) * 2.2 * s, .05 + rr() * .35 * s, (rr() - .5) * 1.8 * s); co.rotation.set(rr() * 3, 0, rr() * 3); g.add(co); } const gem = [0xe53935, 0x1e88e5, 0x43a047]; for (let i = 0; i < 4; i++) g.add(at(sph(.08, M(gem[i % 3], { e: gem[i % 3], ei: .3, r: .1 }), 6), (rr() - .5) * 1.4 * s, .35 * s, (rr() - .5) * 1.2 * s)); return g; }
 function jar(c, col, h) { const { THREE, M } = c; const pts = []; for (let i = 0; i <= 10; i++) { const t = i / 10; pts.push(new THREE.Vector2(.12 + Math.sin(t * Math.PI) * .26 + (t > .9 ? .05 : 0), t * h)); } const m = new THREE.Mesh(new THREE.LatheGeometry(pts, 16), M(col, { r: .85 })); return m; }
-function camel(c) { const { THREE, M, box, cyl, sph, at } = c; const g = new THREE.Group(); const f = M(0xc49a5a, { r: .9 }); const b = at(sph(.6, f, 14), 0, 1.6, 0); b.scale.set(.8, .7, 1.5); g.add(b); g.add(at(sph(.35, f, 12), 0, 2.1, -.1)); for (const [x, z] of [[-.25, .6], [.25, .6], [-.25, -.6], [.25, -.6]]) g.add(at(cyl(.07, .06, 1.3, f, 6), x, .65, z)); const nk = at(cyl(.12, .15, .9, f, 8), 0, 2.0, .95); nk.rotation.x = .6; g.add(nk); const hd = at(sph(.2, f, 10), 0, 2.4, 1.25); hd.scale.set(.8, .8, 1.4); g.add(hd); g.add(at(box(.9, .12, .9, M(0xc62828, { r: .8 })), 0, 2.15, .05)); return g; }
+/* 블렌더 모델 (파일이 없으면 예전 도형) */
+function camel(c) { const m = c.MD && c.MD('camelStand'); if (!m) return camelOld(c); const g = new c.THREE.Group(); g.add(m); return g; }
+function camelOld(c) { const { THREE, M, box, cyl, sph, at } = c; const g = new THREE.Group(); const f = M(0xc49a5a, { r: .9 }); const b = at(sph(.6, f, 14), 0, 1.6, 0); b.scale.set(.8, .7, 1.5); g.add(b); g.add(at(sph(.35, f, 12), 0, 2.1, -.1)); for (const [x, z] of [[-.25, .6], [.25, .6], [-.25, -.6], [.25, -.6]]) g.add(at(cyl(.07, .06, 1.3, f, 6), x, .65, z)); const nk = at(cyl(.12, .15, .9, f, 8), 0, 2.0, .95); nk.rotation.x = .6; g.add(nk); const hd = at(sph(.2, f, 10), 0, 2.4, 1.25); hd.scale.set(.8, .8, 1.4); g.add(hd); g.add(at(box(.9, .12, .9, M(0xc62828, { r: .8 })), 0, 2.15, .05)); return g; }
 function pyramidMesh(c, s, col) { const { THREE, M } = c; const m = new THREE.Mesh(new THREE.ConeGeometry(s, s * .95, 4), M(col, { r: .95 })); m.rotation.y = Math.PI / 4; m.position.y = s * .475; return m; }
 
 /* ===================== 방 1: 입구 회랑 ===================== */
@@ -42,7 +44,7 @@ const room1 = {
   id: 'hall', name: '입구 회랑',
   bounds: { type: 'rect', hw: 9.6, hd: 5.6 },
   start: { x: 0, z: 4.4, yaw: 0 }, backStart: { x: 0, z: -4.2, yaw: Math.PI },
-  bg: 0x120c06, exposure: 1.2, models: ['fox', 'flame', 'chest', 'catstatue'], decoys: ['statue', 'entry', 'scratch'],
+  bg: 0x120c06, exposure: 1.2, models: ['fox', 'flame', 'chest', 'catstatue', 'camelStand'], decoys: ['statue', 'entry', 'scratch'],
   sparkY: { papyrus: 1.6, chest: 1.2, torch: 2.6, door: 3.0, statue: 1.6, entry: 2.4, scratch: 1.8 },
   intro: '🏺 <b>입구 회랑</b><br>쿠르릉! 모래 폭풍에 입구가 무너져 막혔어요. 앞서 간 <b>한 박사님</b>은 어디에? 어둠 저편에서 <b>두 눈</b>이 번쩍…!',
   hints: ['<b>파피루스 화분</b>과 <b>금화 상자</b>부터 풀어요. 상자에서 나온 물건으로 동쪽 벽의 <b>꺼진 횃불</b>을 밝혀요.', '성냥을 소지품에서 골라 횃불에 써요. 횃불이 켜지면 벽에 숨은 글씨(문 비밀번호 식)가 나타나요.', '뿌리 = 물 흡수, 줄기 = 물이 이동하는 통로, 잎 = 광합성. 35개를 3 : 4 → 15개·20개. 불을 돕는 기체 = 산소, 석회수 = 이산화 탄소. 문: 3/4 ÷ 1/8 = <b>6</b>.'],
@@ -119,7 +121,7 @@ const room2 = {
   id: 'treasure', name: '보물방',
   bounds: { type: 'rect', hw: 9.6, hd: 7.6 },
   start: { x: 0, z: 6.2, yaw: 0 }, backStart: { x: 0, z: 6.2, yaw: 0 },
-  bg: 0x140e06, exposure: 1.2, models: ['fox', 'flame', 'goldchest', 'catstatue'], decoys: ['jars', 'shaft', 'mural'],
+  bg: 0x140e06, exposure: 1.2, models: ['fox', 'flame', 'goldchest', 'catstatue', 'camelStand'], decoys: ['jars', 'shaft', 'mural'],
   sparkY: { statue: 2.4, gold: 1.4, jars: 1.4, shaft: 3.4, door: 3.0, back: 2.8, mural: 2.6 },
   intro: '💎 <b>보물방</b><br>와! 금화와 보석이 산더미예요! 그런데 어디선가 <b>“우우우—”</b> 낮은 소리가 들려요. 지도를 완성해야 파라오의 방으로 갈 수 있대요.',
   hints: ['<b>고양이 석상의 원기둥 받침</b>과 <b>보물 상자</b>의 원그래프를 풀어요. “우우우” 소리가 나는 곳과 항아리도 살펴봐요.', '원기둥 옆면을 펼치면 직사각형이고, 가로는 밑면 원의 둘레(원주)와 같아요. 지도 두 조각을 소지품에서 차례로 눌러 합쳐요.', '원주 = 지름 × 3.14 = 10 × 3.14 = <b>31.4</b>. 보석 = 100 − 40 − 25 − 15 = <b>20</b>%. 문: ➡ ⬆ ⬆ ⬅.'],
@@ -196,7 +198,7 @@ const room3 = {
   id: 'pharaoh', far: 600, name: '파라오의 방',
   bounds: { type: 'rect', hw: 9.6, hd: 9.6 },
   start: { x: 0, z: 8.2, yaw: 0 },
-  bg: 0x0e0a06, exposure: 1.2, models: ['fox', 'flame'], decoys: ['rocks', 'anubis', 'boat'],
+  bg: 0x0e0a06, exposure: 1.2, models: ['fox', 'flame', 'camelStand'], decoys: ['rocks', 'anubis', 'boat'],
   sparkY: { coffin: 2.4, rope: 2.4, rocks: 1.6, anubis: 3.2, boat: 1.6, back: 2.8 },
   intro: '👑 <b>파라오의 방</b><br>천장 가득 금빛 별이 그려진 거대한 방! 계단 위에 <b>황금 관</b>이 놓여 있어요. 풍뎅이 세 마리를 끼우면 탈출 통로가 열린대요.',
   hints: ['동쪽 <b>밧줄 기둥</b>에서 마지막 풍뎅이를 찾아요. 풍뎅이 세 마리를 모으면 <b>황금 관</b>으로!', '밧줄 문제는 소수의 나눗셈이에요. 황금 관에는 그림 순서대로 풍뎅이 배의 숫자를 넣어요. 소지품을 눌러 숫자를 확인해요.', '7.2 ÷ 0.9 = <b>8</b>. 관: 💛 5 · 💚 2 · 💙 7 → <b>527</b>.'],

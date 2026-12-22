@@ -13,7 +13,7 @@
      R-6 + 코어 → 가슴판(🟦 🟥 🟩 → 583) → R-6이 일어나요! 반전 ② R-6은 전투 로봇이 아니라 공장장 할머니가 만든 소방·구조 로봇
      R-6이 나를 손바닥에 태우고 큰 철문을 열어 노을 진 마당으로 — 캠프 친구들의 환호
    교과: 수학(쌓기나무, 비와 비율 · 축척, 각기둥과 각뿔, 비례식, 원기둥) · 과학(볼록 렌즈, 연소와 소화, 생태계 먹이 사슬) */
-import { flameAt, flameStep, TXT, label, screen, plane, sm, clamp, rod, glowTex, sprite, plankTex, noiseTex, person, skySphere, mountainRing, SV, fader, fadeTo, flatten, hitBox, modalOn, confetti, confBurst, confStep, camApply, rr, setSeed } from '../engine/kit2.js?v=22';
+import { flameAt, flameStep, TXT, label, screen, plane, sm, clamp, rod, glowTex, sprite, plankTex, noiseTex, person, skySphere, mountainRing, SV, fader, fadeTo, flatten, hitBox, modalOn, confetti, confBurst, confStep, camApply, rr, setSeed } from '../engine/kit2.js?v=23';
 const put = (p, o) => (p.add(o), o);
 const stackSvg = () => { const L = [[[0, 0], [1, 0], [2, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [0, 1]], [[0, 0]]]; return `<svg viewBox="0 0 300 110" style="width:100%;max-width:360px;display:block;margin:6px auto">${L.map((cells, i) => `<g transform="translate(${10 + i * 100},10)"><text x="0" y="12" font-size="13" font-family="Jua" fill="#ffc85a">${i + 1}층</text>${cells.map(([x, y]) => `<rect x="${x * 24}" y="${20 + y * 24}" width="22" height="22" fill="#90caf9" stroke="#1e3a5f"/>`).join('')}</g>`).join('')}</svg>`; };
 const blueprintSvg = () => `<svg viewBox="0 0 320 150" style="width:100%;background:#0d3b66;border-radius:12px;border:3px solid #9fd8ff"><g stroke="#cfe9ff" fill="none" stroke-width="2"><rect x="130" y="20" width="60" height="40" rx="8"/><rect x="115" y="62" width="90" height="56" rx="8"/><line x1="140" y1="118" x2="140" y2="140"/><line x1="180" y1="118" x2="180" y2="140"/></g><text x="160" y="96" text-anchor="middle" fill="#ffe082" font-size="16" font-family="Jua">시동 코드 = 설계도 축척의 분모 × 2</text><text x="160" y="16" text-anchor="middle" fill="#cfe9ff" font-size="12" font-family="Jua">로봇 R-6 설계도 · 축척 1 : 50</text></svg>`;
@@ -38,7 +38,9 @@ function giantRobot(c) {
   return { g, hips, legs, torso, head, arms, visor, chipM, coreM, lb2 };
 }
 function crane(c, span) { const { THREE, M, box, at } = c; const g = new THREE.Group(); const y = M(0xffc107, { r: .4, m: .4 }); g.add(at(box(.5, .6, span, y), 0, 0, 0)); const trolley = new THREE.Group(); g.add(trolley); trolley.add(at(box(1.0, .5, 1.0, M(0x37474f)), 0, -.5, 0)); const cable = at(box(.04, 3, .04, M(0x212121)), 0, -2.2, 0); trolley.add(cable); const hook = at(box(.4, .3, .4, M(0x546e7a, { m: .6 })), 0, -3.8, 0); trolley.add(hook); const load = at(box(1.4, 1.0, 1.4, M(0x8d6e63)), 0, -4.5, 0); trolley.add(load); return { g, trolley }; }
-function forklift(c) { const { THREE, M, box, cyl, at } = c; const g = new THREE.Group(); g.add(at(box(1.4, .9, 2.2, M(0xff9800, { r: .5 })), 0, .75, 0)); g.add(at(box(1.3, 1.2, .9, M(0x37474f)), 0, 1.6, -.4)); for (const z of [-.7, .7]) for (const s of [-1, 1]) { const w = at(cyl(.35, .35, .25, M(0x212121), 14), s * .72, .35, z); w.rotation.z = Math.PI / 2; g.add(w); } for (const s of [-1, 1]) g.add(at(box(.1, 2.6, .1, M(0x546e7a)), s * .45, 1.3, 1.2)); for (const s of [-1, 1]) g.add(at(box(.12, .06, 1.1, M(0x546e7a)), s * .3, .2, 1.75)); return g; }
+/* 블렌더 모델 (파일이 없으면 예전 도형) */
+function forklift(c) { const m = c.MD && c.MD('forklift'); if (!m) return forkliftOld(c); const g = new c.THREE.Group(); m.rotation.y = Math.PI; g.add(m); return g; }
+function forkliftOld(c) { const { THREE, M, box, cyl, at } = c; const g = new THREE.Group(); g.add(at(box(1.4, .9, 2.2, M(0xff9800, { r: .5 })), 0, .75, 0)); g.add(at(box(1.3, 1.2, .9, M(0x37474f)), 0, 1.6, -.4)); for (const z of [-.7, .7]) for (const s of [-1, 1]) { const w = at(cyl(.35, .35, .25, M(0x212121), 14), s * .72, .35, z); w.rotation.z = Math.PI / 2; g.add(w); } for (const s of [-1, 1]) g.add(at(box(.1, 2.6, .1, M(0x546e7a)), s * .45, 1.3, 1.2)); for (const s of [-1, 1]) g.add(at(box(.12, .06, 1.1, M(0x546e7a)), s * .3, .2, 1.75)); return g; }
 function fireFx(c, P, n, cx, cz, w) { const { THREE } = c; const T = glowTex(c, '255,150,40'), Sm = glowTex(c, '70,70,70'); const fl = [], sm2 = []; for (let i = 0; i < n; i++) { const s = sprite(c, T, .8, .9); P.add(s); fl.push({ s, o: rr(), x: cx + (rr() - .5) * w, z: cz + (rr() - .5) * w }); } for (let i = 0; i < n; i++) { const s = sprite(c, Sm, 1.4, .5, false); P.add(s); sm2.push({ s, o: rr(), x: cx + (rr() - .5) * w, z: cz + (rr() - .5) * w }); } const L = new THREE.PointLight(0xff7a1a, 14, 10, 1.4); L.position.set(cx, 1.2, cz); P.add(L); const fm = []; for (const [dx, y, dz, s] of [[-.9, .95, .1, .5], [0, 1.85, 0, .55], [.9, .95, -.1, .45], [-.4, 1.0, .45, .35], [.45, 1.9, .3, .3]]) fm.push(flameAt(c, P, cx + dx, y, cz + dz, s)); return { fl, sm: sm2, L, fm, cam: c.camera }; }
 function fireStep(F, tt, k) { F.fl.forEach(o => { const q = (tt * 1.3 + o.o) % 1; o.s.position.set(o.x + Math.sin(tt * 7 + o.o * 9) * .08, .5 + q * 1.6, o.z); o.s.material.opacity = .5 * (1 - q) * k; o.s.scale.setScalar((.9 - q * .5) * (.5 + k * .5)); }); F.sm.forEach(o => { const q = (tt * .25 + o.o) % 1; o.s.position.set(o.x + q * .8, 1.6 + q * 3.2, o.z - q * .4); o.s.material.opacity = .45 * (1 - q) * k; o.s.scale.setScalar(1 + q * 2.6); }); F.L.intensity = (12 + Math.sin(tt * 17) * 3) * k; F.fm.forEach(f => flameStep(f, tt, F.cam, k)); }
 
@@ -47,7 +49,7 @@ const room1 = {
   id: 'design', name: '설계실',
   bounds: { type: 'rect', hw: 7.8, hd: 5.6 },
   start: { x: 5.4, z: 4.2, yaw: .6 }, backStart: { x: -5.4, z: -4.2, yaw: 2.4 },
-  bg: 0x0c1220, exposure: 1.15, models: [], decoys: ['models', 'whiteboard', 'glass'],
+  bg: 0x0c1220, exposure: 1.15, models: ['forklift'], decoys: ['models', 'whiteboard', 'glass'],
   sparkY: { shelf: 2.4, desk: 1.6, safe: 1.8, door: 3.0, alarm: 2.6, glass: 2.6 },
   intro: '📐 <b>설계실</b><br>쾅! 비상벨이 울리고 불이 꺼졌어요. 모든 문이 잠겨 버렸어요! 유리창 너머 공장 바닥에서 <b>무언가 쪼르르</b> 지나가요…',
   hints: ['북쪽 벽 <b>비상 안내판</b>을 먼저 읽어요. <b>책장 상자</b>의 쌓기나무, <b>설계 책상</b>의 축척 문제, <b>도형 금고</b>를 풀면 설계도 조각 두 개와 렌즈가 나와요.', '쌓기나무는 1층·2층·3층을 각각 세어 더해요. 축척 1 : 50은 실제가 설계도의 50배라는 뜻이에요. 두 설계도 조각을 소지품에서 차례로 누르면 합쳐져요.', '쌓기나무 5 + 3 + 1 = <b>9</b>. 축척: 4 × 50 = <b>200</b> cm. 금고: 오각기둥 면 7, 사각뿔 모서리 8, 삼각기둥 꼭짓점 6. 문 = 50 × 2 = <b>100</b>.'],
@@ -133,7 +135,7 @@ const room2 = {
   id: 'burnlab', name: '연소 실험실',
   bounds: { type: 'rect', hw: 7.8, hd: 5.6 },
   start: { x: 5.6, z: 4.2, yaw: .7 }, backStart: { x: 5.6, z: 4.2, yaw: .7 },
-  bg: 0x120c0a, exposure: 1.15, models: ['flame'], decoys: ['sink2', 'shower', 'tools2'],
+  bg: 0x120c0a, exposure: 1.15, models: ['flame', 'forklift'], decoys: ['sink2', 'shower', 'tools2'],
   sparkY: { sensor: 2.6, ext: 2.0, fire: 2.4, candle: 1.6, door: 3.0, back: 2.8, sweeper: 1.2 },
   intro: '🔥 <b>연소 실험실</b><br>앗! 북쪽 문 앞 나무 상자에 <b>불</b>이 붙었어요! 연기가 천장으로 올라가요. 안전하게 불을 끄고 나가야 해요.',
   hints: ['서쪽 <b>창가 빛 센서</b>에 빛을 모으면 <b>소화기 보관함</b>이 열린대요. 설계실에서 가져온 물건 중 빛을 모으는 게 있어요.', '볼록 렌즈를 골라 빛 센서에 써요. 소화기를 골라 불에 쓰면 소화 원리 퀴즈가 나와요. <b>촛불 실험대</b>도 풀어 봐요.', '소화: 덮으면 <b>산소</b>가 차단, 밸브를 잠그면 <b>탈 물질</b>이 없어짐. 촛불: 큰 병(산소가 많아서). 문: 3 : 12 = 5 : □ → <b>20</b>.'],
@@ -225,7 +227,7 @@ const room3 = {
   id: 'hangar', far: 600, name: '로봇 창고',
   bounds: { type: 'rect', hw: 14.0, hd: 10.0 },
   start: { x: 9.6, z: 8.4, yaw: .75 },
-  bg: 0x0e1218, exposure: 1.15, models: [], decoys: ['fork', 'crane', 'bigdoor'],
+  bg: 0x0e1218, exposure: 1.15, models: ['forklift'], decoys: ['fork', 'crane', 'bigdoor'],
   sparkY: { parts: 2.0, tank: 2.6, robot: 5.0, plate: 4.8, back: 2.8 },
   intro: '🤖 <b>로봇 창고</b><br>천장이 아득히 높은 격납고! 한가운데 <b>집채만 한 로봇 R-6</b>이 무릎을 꿇고 잠들어 있어요. 저 로봇이 깨어나면… 무섭지 않을까요?',
   hints: ['서쪽 <b>부품 통</b>에서 원기둥 모양만 고르면 <b>에너지 코어</b>가 나와요. 동쪽 <b>생태 수조</b>도 살펴봐요.', '에너지 코어를 골라 <b>R-6</b>에게 써요. 생태 수조는 먹히는 쪽부터 먹이 사슬 차례로 이어요. 칩 세 개의 숫자를 가슴판 그림 순서대로 넣어요.', '원기둥: <b>음료 캔·두루마리 휴지·원통 건전지</b>. 먹이 사슬: 벼 → 메뚜기 → 개구리 → 뱀 → 매. 가슴판: 🟦 5 · 🟥 8 · 🟩 3 → <b>583</b>.'],

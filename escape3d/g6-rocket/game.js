@@ -390,7 +390,7 @@ const room1 = {
   bounds: { type: 'rect', hw: 5.5, hd: 8 },
   start: { x: .6, z: .6, yaw: 0 },
   backStart: { x: 2.2, z: 4.0, yaw: Math.PI / 2 },
-  bg: 0x0c1118, exposure: 1.25, models: [], decoys: ['shaker', 'lockers', 'gown'],
+  bg: 0x0c1118, exposure: 1.25, models: ['forklift'], decoys: ['shaker', 'lockers', 'gown'],
   intro: '삐삐! “발사 전 봉인 모드: 새벽 4시까지 모든 문이 잠깁니다.” 주머니 속 무전기가 지지직거려요…',
   hints: [
     '하얀 <b>화이트보드</b>와 <b>운송 상자</b> 옆면의 길이를 보세요. 진공 체임버 옆 <b>시험 기록판</b>도 읽어 봐요. 문은 <b>에어 샤워</b> 한 곳뿐이에요.',
@@ -514,7 +514,7 @@ const room2 = {
   bounds: { type: 'rect', hw: 13, hd: 22 },
   start: { x: -11.4, z: -8, yaw: -Math.PI / 2 },
   backStart: { x: 11.4, z: 6, yaw: Math.PI / 2 },
-  bg: 0x05080e, exposure: 1.2, models: [], decoys: ['bottles', 'scaffold', 'forklift', 'tminus'],
+  bg: 0x05080e, exposure: 1.2, models: ['forklift'], decoys: ['bottles', 'scaffold', 'forklift', 'tminus'],
   intro: '높이 24 m, 커다란 조립동이에요. 누워 있는 누리별 7호가 끝도 없이 길어요. 무전기 속삭임이 더 또렷해졌어요…',
   hints: [
     '서쪽 벽의 파란 <b>컨테이너</b>(누설 점검 장비)는 문이 벽을 보고 있어서 못 열어요. <b>크레인 조종판</b> 옆 <b>작업 쪽지</b>를 읽고 크레인으로 옮겨요. 동쪽 벽 <b>2층 계단 문</b>의 휘장도 살펴봐요.',
@@ -575,7 +575,7 @@ const room2 = {
     /* 헛다리: 가스통 묶음 · 작업 발판 · 지게차 · 카운트다운 판 */
     const gb = gasBottles(c); gb.position.set(-11.6, 0, 17.2); gb.rotation.y = Math.PI / 2; P.add(gb); col(-11.6, 17.2, 1.3); obj('bottles', gb, [-9.8, 17.2], '헬륨 가스통 묶음', 1.6);
     const sf = scaffoldTower(c, 2.4, 2.4, 8); sf.position.set(6.6, 0, -13.4); P.add(sf); col(6.6, -13.4, 1.6); obj('scaffold', sf, [8.9, -11.6], '작업 발판 탑', 1.6);
-    const fk = new THREE.Group(); fk.position.set(8.4, 0, 12.5); fk.rotation.y = -.5; P.add(fk); fk.add(at(box(1.2, .9, 2.0, M(0xf57c00, { r: .5 })), 0, .75, 0)); fk.add(at(box(1.1, .9, .9, M(0x37474f)), 0, 1.6, .3)); for (const x of [-.25, .25]) fk.add(at(box(.1, 2.4, .1, M(0x263238)), x, 1.3, -1.05)); for (const x of [-.25, .25]) fk.add(at(box(.12, .06, 1.1, M(0x263238)), x, .12, -1.6)); for (const [x, z] of [[-.6, .6], [.6, .6], [-.6, -.6], [.6, -.6]]) { const w2 = cyl(.3, .3, .25, M(0x111111), 12); w2.rotation.z = Math.PI / 2; w2.position.set(x, .3, z); fk.add(w2); } col(8.4, 12.5, 1.3); obj('forklift', fk, [10.4, 11.0], '지게차', 1.6);
+    const fk = new THREE.Group(); fk.position.set(8.4, 0, 12.5); fk.rotation.y = -.5; P.add(fk); const fkM = c.MD('forklift'); if (fkM) fk.add(fkM); else { fk.add(at(box(1.2, .9, 2.0, M(0xf57c00, { r: .5 })), 0, .75, 0)); fk.add(at(box(1.1, .9, .9, M(0x37474f)), 0, 1.6, .3)); for (const x of [-.25, .25]) fk.add(at(box(.1, 2.4, .1, M(0x263238)), x, 1.3, -1.05)); for (const x of [-.25, .25]) fk.add(at(box(.12, .06, 1.1, M(0x263238)), x, .12, -1.6)); for (const [x, z] of [[-.6, .6], [.6, .6], [-.6, -.6], [.6, -.6]]) { const w2 = cyl(.3, .3, .25, M(0x111111), 12); w2.rotation.z = Math.PI / 2; w2.position.set(x, .3, z); fk.add(w2); } } col(8.4, 12.5, 1.3); obj('forklift', fk, [10.4, 11.0], '지게차', 1.6);
     const tm = new THREE.Group(); tm.position.set(12.9, 0, -12); P.add(tm); r.tmScr = screen(c, 3.2, 1.4, 512, 224, (q, w, h) => drawTminus(q, w, h, 0)); r.tmScr.position.set(-.06, 4.2, 0); r.tmScr.rotation.y = -Math.PI / 2; tm.add(r.tmScr); tm.add(at(box(.1, 1.6, 3.4, M(0x111111)), 0, 4.2, 0)); obj('tminus', tm, [11.4, -12], '카운트다운 판', 3.0);
     /* 돌아가는 경고등 */ r.warn = []; for (const [x, z] of [[-7.6, 21.6], [7.6, 21.6]]) { const g2 = new THREE.Group(); g2.position.set(x, 16.9, z); P.add(g2); g2.add(cyl(.18, .2, .25, M(0xff6d00, { e: 0xff3d00, ei: 1.5 }), 12)); const s2 = sprite(c, glowTex(c, '255,120,40'), 2.2, .6); g2.add(s2); r.warn.push(s2); }
     /* 위성 점검실로 돌아가는 문 */ const cd = new THREE.Group(); cd.position.set(-12.9, 0, -8); P.add(cd); hit(c, cd, .3, 2.4, 1.6, 0, 1.2, 0); obj('cleandoor', cd, [-11.6, -8], '에어 샤워(위성 점검실)', 1.5);
@@ -723,7 +723,7 @@ const room3 = {
   id: 'old', name: '1호 기념 통제실',
   bounds: { type: 'rect', hw: 4.5, hd: 9 },
   start: { x: 2.2, z: -7.4, yaw: Math.PI },
-  bg: 0x0a0806, exposure: 1.2, models: [], decoys: ['phone', 'globe', 'clock'],
+  bg: 0x0a0806, exposure: 1.2, models: ['forklift'], decoys: ['phone', 'globe', 'clock'],
   intro: '삐걱— 30년 전 누리별 1호를 쏘아 올리던 통제실이에요. 낡은 콘솔에 초록 글씨가 깜빡이고, 남쪽 창밖으로 별이 쏟아질 듯해요.',
   hints: [
     '<b>녹음기</b>와 <b>타자기</b>로 1호 이야기를 알아봐요. 북서쪽 <b>유물 진열장</b>은 동쪽 벽 <b>별자리 판</b>과 남쪽 <b>창밖 하늘</b>을 견주어 열어요. <b>무전 중계기</b>에는 무전기를 꽂을 수 있어요.',

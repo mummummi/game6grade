@@ -168,7 +168,9 @@ function glassRainTex(c) { return c.ctex(256, 512, (g, w, h) => { g.clearRect(0,
 
 /* ---------- 앵무새 구름이(회색앵무, 꼬리는 빨강) ---------- */
 function featherTex(c, base = [150, 156, 162]) { return c.ctex(128, 128, (g, w, h) => { g.fillStyle = `rgb(${base})`; g.fillRect(0, 0, w, h); for (let y = 0; y < h + 12; y += 10) for (let x = (y / 10 % 2) * 8; x < w + 16; x += 16) { g.fillStyle = `rgba(${shade(base, 28)},.9)`; g.beginPath(); g.arc(x, y, 8, 0, Math.PI); g.fill(); g.strokeStyle = `rgba(${shade(base, -40)},.55)`; g.lineWidth = 1.2; g.beginPath(); g.arc(x, y, 8, 0, Math.PI); g.stroke(); } }); }
-function parrotModel(c, s = 1) { const { THREE, M, sph, cyl, at } = c; const g = new THREE.Group(); const b = new THREE.Group(); b.scale.setScalar(s); g.add(b);
+/* 블렌더 모델 (파일이 없으면 예전 도형) */
+function parrotModel(c, s = 1) { const m = c.MD && c.MD('parrotG'); if (!m) return parrotModelOld(c, s); const g = new c.THREE.Group(); m.scale.setScalar(s); g.add(m); return { g, head: c.byName(m, 'head'), wings: [c.byName(m, 'wing0'), c.byName(m, 'wing1')], body: m }; }
+function parrotModelOld(c, s = 1) { const { THREE, M, sph, cyl, at } = c; const g = new THREE.Group(); const b = new THREE.Group(); b.scale.setScalar(s); g.add(b);
   const ft = featherTex(c), gray = M(0xffffff, { r: .85, map: ft }), dark = M(0x6f767c, { r: .85, map: featherTex(c, [104, 110, 118]) }), white = M(0xf1f1ee, { r: .7 }), black = M(0x161616, { r: .35 }), red = M(0xd8261f, { r: .6 });
   const body = sph(.1, gray, 18); body.scale.set(1, 1.32, .95); body.position.set(0, .17, 0); body.rotation.x = .28; b.add(body);
   const head = new THREE.Group(); head.position.set(0, .31, .045); b.add(head); head.add(sph(.072, M(0xffffff, { r: .85, map: featherTex(c, [178, 184, 190]) }), 16));
@@ -506,7 +508,7 @@ const room1 = {
   bounds: { type: 'rect', hw: 16, hd: 9 },
   start: { x: 14.0, z: -4.5, yaw: Math.PI / 2 },
   backStart: { x: -6.6, z: -7.3, yaw: Math.PI },
-  bg: 0x0a0d16, exposure: 1.15, models: [], decoys: ['carousel', 'phone', 'kiddie', 'escal', 'vend', 'uniform', 'easel', 'shutter'],
+  bg: 0x0a0d16, exposure: 1.15, models: ['parrotG'], decoys: ['carousel', 'phone', 'kiddie', 'escal', 'vend', 'uniform', 'easel', 'shutter'],
   intro: '쿵! 등 뒤로 방화 셔터가 내려왔어요. 정전이에요… 창밖에선 번개가 번쩍, 그리고 어디선가 낡은 안내 방송이 지지직—',
   hints: [
     '셔터 앞 바닥의 <b>크레파스 탑승권</b>부터 주워요. 0번 탑승구 옆 <b>탑승 수속 안내판</b>의 위도·경도를 서쪽 벽 <b>세계 지도 벽화</b>에서 찾아, 탑승권을 고른 채 <b>탑승구 0</b>에 대요. <b>직원 보관함</b> 번호는 비행기 안에서 찾을 쪽지에 실마리가 있어요.',
@@ -706,7 +708,7 @@ const room2 = {
   id: 'plane', name: '구름새호 객실',
   bounds: { type: 'rect', hw: 1.4, hd: 10.2 },
   start: { x: 0, z: -6.85, yaw: Math.PI },
-  bg: 0x0a0d16, exposure: 1.2, models: [], decoys: ['bin3', 'oxy', 'exitrow', 'lav', 'reardoor'],
+  bg: 0x0a0d16, exposure: 1.2, models: ['parrotG'], decoys: ['bin3', 'oxy', 'exitrow', 'lav', 'reardoor'],
   intro: '탑승교 끝, 구름새호 안이에요. 낡은 좌석 사이로 비상등만 희미하게… 띵— 안전띠 표시등이 저절로 켜졌다 꺼져요.',
   hints: [
     '<b>12C 좌석</b>(뒤쪽 오른편)의 주머니 속 안내 카드부터 읽어요. 맨 뒤 <b>갤리</b> 왼쪽 벽의 <b>기내식 준비표</b>로 오렌지 주스가 모두 몇 잔인지 구하면 <b>카트</b> 번호예요. 카트 속 달력은 맨 앞 <b>조종실 문</b> 수수께끼의 열쇠예요.',
@@ -873,7 +875,7 @@ const room3 = {
   id: 'bag', name: '수하물 처리장',
   bounds: { type: 'rect', hw: 13, hd: 8 },
   start: { x: -10, z: 6.3, yaw: 0 },
-  bg: 0x07090d, exposure: 1.2, models: [], decoys: ['cage', 'xray', 'carts', 'sorter', 'door3', 'chute'],
+  bg: 0x07090d, exposure: 1.2, models: ['parrotG'], decoys: ['cage', 'xray', 'carts', 'sorter', 'door3', 'chute'],
   intro: '철컥! 등 뒤에서 직원 문이 저절로 잠겼어요. 거대한 벨트들이 얽힌 수하물 처리장… 그때 머리 위에서 또렷하게: “구름새호 0편, 탑승을 시작합니다!”',
   hints: [
     '서쪽 <b>돌봄 쪽지</b>를 읽어요. 땅콩 봉지를 골라 <b>오르막 벨트 난간</b>의 회색 새를 불러요. 반려동물 칸의 <b>부서진 이동장</b>은 케이블 타이와 <b>합치고</b>, 어깨 위 구름이와 또 합쳐요. 그다음 <b>제어대</b>의 전원판과 길 설정 화면을 차례로 풀어요.',

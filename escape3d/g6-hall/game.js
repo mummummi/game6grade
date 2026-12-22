@@ -445,7 +445,7 @@ function buildOutside(c, G, R, o) {
   const mt = new THREE.Mesh(new THREE.CylinderGeometry(215, 215, 60, 48, 1, true), new THREE.MeshBasicMaterial({ map: mountainTex(c), transparent: true, side: THREE.BackSide, depthWrite: false, fog: false })); mt.position.set(40, GY + 24, 0); X.add(mt);
   R.sky = skySphere(c, nightSkyTex(c), 250); R.sky.position.set(40, GY + 20, 0); X.add(R.sky);
   R.moonL = new THREE.DirectionalLight(0xb8c8e8, .35); R.moonL.position.set(60, 40, -10); R.moonL.target.position.set(20, GY, 0); X.add(R.moonL); X.add(R.moonL.target);
-  /* 소방차 둘 */ const truck = (ladder) => { const t = new THREE.Group(); const red = M(0xd71920, { r: .35, m: .2 }), wh = M(0xf2f2f2, { r: .5 }), tire = M(0x111111, { r: .8 });
+  /* 소방차 둘 */ const truck = (ladder) => { const t = new THREE.Group(); const tm = c.MD('truck'); if (tm) { t.add(tm); for (const k of [-1, 1]) { const sl = label(c, 1.7, .36, '119 구조', '#d71920', '#ffffff', 30); sl.rotation.y = k * Math.PI / 2; sl.position.set(k * 1.255, 2.42, -3.05); sl.scale.setScalar(.62); t.add(sl); } t.userData.beacons = [[-.45, '255,40,40'], [.45, '60,120,255']].map(([x, col]) => { const s = sprite(c, glowTex(c, col), 2.4, .9); s.material.fog = false; s.position.set(x, 2.95, 3.5); t.add(s); return s; }); if (ladder) t.add(at(cyl(.9, 1, .6, M(0x8d949b, { m: .6 }), 24), 0, 3.0, -2.2)); return t; } const red = M(0xd71920, { r: .35, m: .2 }), wh = M(0xf2f2f2, { r: .5 }), tire = M(0x111111, { r: .8 });
     t.add(at(box(2.5, 2.6, 7.2, red), 0, 1.75, -.8)); t.add(at(box(2.5, 2.2, 2.2, red), 0, 1.55, 3.6)); t.add(at(box(2.3, .9, .05, M(0x1d2733, { r: .1, m: .4 })), 0, 2.1, 4.71)); t.add(at(box(2.52, .2, 9.4, wh), 0, 1.2, .3)); t.add(at(box(2.6, .3, 9.6, M(0x333333)), 0, .5, .3));
     for (const z of [-3.2, -1.6, 3.2]) for (const k of [-1, 1]) t.add(at(cyl(.5, .5, .4, tire, 14), k * 1.2, .5, z).rotateZ(Math.PI / 2));
     const lb = at(box(1.6, .18, .4, M(0xffffff, { e: 0xff2222, ei: .6 })), 0, 2.75, 3.8); t.add(lb); const sl = label(c, 1.8, .45, '119 구조', '#d71920', '#ffffff', 30); sl.rotation.y = Math.PI / 2; sl.position.set(1.27, 2.2, -.8); t.add(sl); const sl2 = sl.clone(); sl2.rotation.y = -Math.PI / 2; sl2.position.x = -1.27; t.add(sl2);
@@ -529,7 +529,7 @@ const room1 = {
   bounds: { type: 'rect', hw: 5.5, hd: 3.5 },
   start: { x: -2.4, z: .9, yaw: -Math.PI / 2 + .25 },
   backStart: { x: 4.4, z: .9, yaw: Math.PI / 2 },
-  bg: 0x05070a, exposure: 1.2, models: ['helmet', 'mask'], decoys: ['shelf', 'mats'],
+  bg: 0x05070a, exposure: 1.2, models: ['helmet', 'mask', 'truck'], decoys: ['shelf', 'mats'],
   intro: '…으음. 깜깜한 체육 창고 매트 더미 속이에요. 숨바꼭질 하다 잠들었나 봐요! 문틈으로 하얀 연기가 스며들고, 빨간 불빛이 번쩍번쩍…',
   hints: [
     '매트 위 <b>내 캠프 가방</b>부터 열어 봐요. <b>헤드랜턴</b>을 골라 들면 깜깜한 벽의 <b>공 점검표</b>를 읽을 수 있어요.',
@@ -644,7 +644,7 @@ const room2 = {
   bounds: { type: 'rect', hw: HW, hd: HD },
   start: { x: -15.6, z: STORE_Z, yaw: -Math.PI / 2 },
   backStart: { x: -13, z: 9.5, yaw: 0 },
-  bg: 0x05070b, exposure: 1.15, models: ['helmet', 'mask'], decoys: ['exit', 'stairs', 'piano', 'eden', 'balcony'],
+  bg: 0x05070b, exposure: 1.15, models: ['helmet', 'mask', 'truck'], decoys: ['exit', 'stairs', 'piano', 'eden', 'balcony'],
   intro: '강당은 하얀 연기로 뿌옇고 비상등만 켜져 있어요. 텐트 36동은 텅 비었고… 강당 한가운데서 주황빛이 일렁여요. 불이야?!',
   hints: [
     '강당 한가운데 <b>주황 불빛</b>, 남쪽 벽 <b>화재 수신기</b>, 서쪽 벽 <b>포스터</b>를 살펴봐요. 그리고 무대 앞에서 연기를 뿜는 <b>검은 기계</b>의 정체를 따져 봐요. 서쪽 벽 높은 <b>농구 골대</b> 그물 속도 비춰 봐요.',
@@ -794,7 +794,7 @@ const room3 = {
   bounds: { type: 'rect', hw: HW, hd: 2.25 },
   start: { x: -15.9, z: -1.4, yaw: -Math.PI / 2 },
   backStart: { x: -15.9, z: -1.4, yaw: -Math.PI / 2 },
-  bg: 0x05070b, exposure: 1.15, models: ['helmet', 'mask'], decoys: ['rail', 'cutouts2'],
+  bg: 0x05070b, exposure: 1.15, models: ['helmet', 'mask', 'truck'], decoys: ['rail', 'cutouts2'],
   intro: '2층 관람석. 난간 너머로 연기 낀 강당이 내려다보여요. 그런데 관람석 의자마다… 아이들이 줄지어 서 있어요!',
   hints: [
     '관람석의 아이들은 정말 아이일까요? 맨 끝에 선 <b>서른일곱 번째</b>도 꼭 살펴봐요. 가운데 <b>방송·조명실</b> 문은 열쇠가 있어야 열려요(강당 농구 골대 그물!).',

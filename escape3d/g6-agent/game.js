@@ -42,7 +42,7 @@ const FRAMES = [['a', 4, 5], ['b', 6, 8], ['c', 8, 10], ['d', 10, 12], ['e', 12,
 const frameSVG = (w, h) => { const s = 5; return `<svg viewBox="0 0 90 90" width="78"><rect x="${45 - w * s / 2 * .7}" y="${45 - h * s / 2 * .7}" width="${w * s * .7}" height="${h * s * .7}" fill="#fff8e1" stroke="#ad1457" stroke-width="3" rx="3"/><circle cx="45" cy="${45 - h * s * .7 * .12}" r="${w * s * .7 * .18}" fill="#f8bbd0"/></svg>`; };
 const room1 = {
   id: 'shop', name: '달빛 문방구', bounds: { type: 'rect', hw: HW0 - .5, hd: HD0 - .5 }, start: { x: -.6, z: 2.2, yaw: -.35 }, backStart: { x: 2.9, z: -1.3, yaw: 2.6 }, bg: 0x120c08, exposure: 1.25,
-  models: [],
+  models: ['agentCar'],
   decoys: ['shutter', 'candy', 'photo'],
   intro: '🏪 <b>달빛 문방구</b><br>알록달록 학용품이 빼곡한 작은 문방구. 주인 할머니는 안 보이고, 계산대 위 낡은 TV가 지지직거려요. 구석에는 분홍빛 <b>스티커 사진기</b>가…',
   hints: ['계산대의 <b>TV 영상</b>을 먼저 봐요. 회전 진열대의 <b>비밀 펜</b>은 건전지가 없어요. 계산대에서 <b>건전지</b>를 구해 소지품에서 차례로 눌러 합쳐요.', '<b>자외선 비밀 펜</b>을 골라 <b>할인 게시판</b>을 비추면 뽑기 기계 암호 규칙이 나타나요. 할인 <b>금액</b>이 아니라 할인 <b>율</b>을 비교해요. 사진기에서는 요원 카드를 고른 뒤, 가로에 대한 세로의 비율이 1.25인 사진틀만 골라요.', '뽑기: 공책 (2000 − 1200) ÷ 2000 = 0.4 → <b>공책 · 40%</b> (필통은 1600원 깎았지만 20%). 사진틀: 세로 ÷ 가로 = 1.25 → <b>4×5, 8×10, 12×15</b>.'],
@@ -196,7 +196,7 @@ function mapSVG(showLen, showTime) {
 }
 const room2 = {
   id: 'ops', name: '작전 상황실', bounds: { type: 'circle', r: 5.7 }, start: { x: .8, z: 3.9, yaw: .1 }, backStart: { x: .7, z: -4.0, yaw: Math.PI }, bg: 0x03060c, exposure: 1.3,
-  models: [],
+  models: ['agentCar'],
   decoys: ['roster', 'gadgets'],
   intro: '🛰️ <b>작전 상황실</b><br>벽이 여섯 개인 커다란 육각형 방! 그런데 <b>봉쇄</b> 때문에 빨간 경고등만 빙글빙글 돌고, 북쪽 문은 <b>레이저</b>로 막혀 있어요. 먼저 전기를 살려야 해요.',
   hints: ['북동쪽 <b>비상 전원판</b>부터 켜요. 전지를 한 줄로(직렬) 이으면 더 밝고, 나란히(병렬) 이으면 하나일 때와 비슷해요. 전원이 켜지면 가운데 <b>홀로그램 반디</b>의 이야기를 들어요.', '<b>암호 띠</b>를 골라 남동쪽 <b>암호봉 거치대</b>에 써요. 한 바퀴 둘레가 글자 4칸(3.1cm × 4)인 암호봉을 찾아요. 전자석은 <b>볼트 + 에나멜선</b>, 그다음 <b>+ 전지 끼우개</b>로 합쳐요. 북서쪽 <b>터널 지도</b>는 비밀 펜으로 비춰 길이를 알아 둬요(마지막 방에서 써요).', '전원판: ㉠ 아주 밝다, ㉡ ㉢ ㉤ 비슷하다, ㉣ 안 켜진다. 암호봉: 둘레 <b>12.4</b> → 사물함 <b>3 1 4 1</b>. 전자석 퀴즈: <b>전류가 흐를 때만 / 직렬로 더 연결 / 극이 바뀐다</b>. 레이저 문: <b>직사각형 3×5, 직각삼각형 4×6, 반원 반지름 5</b>.'],
@@ -369,7 +369,11 @@ function anatomy(c, fake, spy) {
   if (spy) { const tail = new THREE.Mesh(new THREE.TorusGeometry(.12, .035, 8, 18, Math.PI * 1.7), M(0x43a047, { r: .5 })); tail.position.set(0, .95, -.2); tail.rotation.y = Math.PI / 2; g.add(tail); g.add(at(box(.2, .045, .03, M(0x111111, { m: .5, r: .2 })), 0, 1.955, .125)); g.add(at(box(.22, .16, .02, M(0x43a047)), 0, 1.15, -.14)); }
   return { g, lids };
 }
-function agentCar(c) {
+/* 블렌더 모델 (파일이 없으면 예전 도형) */
+function agentCar(c) { const m = c.MD && c.MD('agentCar'); if (!m) return agentCarOld(c); const { THREE, M, box, at } = c; const g = new THREE.Group(); g.add(m); const heads = [], beams = [];
+  for (const s of [-1, 1]) { const h = at(c.sph(.1, M(0xffffff, { e: 0xfff8e1, ei: .2 }), 14), 1.93, .6, s * .4); h.scale.set(.6, .8, 1.3); g.add(h); heads.push(h); g.add(at(box(.05, .08, .3, M(0xff1744, { e: 0xff1744, ei: .8 })), -1.97, .58, s * .36)); const sp = new THREE.SpotLight(0xfff4d6, 0, 25, .45, .5, 1.2); sp.position.set(2.2, .55, s * .5); sp.target.position.set(10, .2, s * .5); g.add(sp); g.add(sp.target); beams.push(sp); }
+  return { g, heads, beams }; }
+function agentCarOld(c) {
   const { THREE, M, box, cyl, at } = c; const g = new THREE.Group(); const blk = M(0x15181f, { m: .55, r: .28 });
   g.add(at(box(3.2, .42, 1.55, blk), 0, .5, 0)); g.add(at(box(.7, .3, 1.5, blk), 1.85, .44, 0)); g.add(at(box(.3, .34, 1.5, blk), -1.72, .52, 0));
   g.add(at(box(1.5, .44, 1.32, M(0x1d3557, { m: .5, r: .1, t: true, op: .88 })), -.25, .93, 0)); g.add(at(box(1.52, .05, 1.34, blk), -.25, 1.16, 0));
@@ -382,7 +386,7 @@ function agentCar(c) {
 }
 const room3 = {
   id: 'garage', name: '의무실과 비밀 차고', bounds: { type: 'rect', hw: HW2 - .5, hd: HD2 - .5 }, start: { x: -6.0, z: .7, yaw: -Math.PI / 2 }, bg: 0x050505, exposure: 1.3,
-  models: [],
+  models: ['agentCar'],
   decoys: ['treadmill', 'toolwall'],
   intro: '🏥 <b>요원 의무실과 비밀 차고</b><br>하얀 의무실 너머 유리벽 건너편에 까만 <b>요원 자동차</b>가 보여요! 차고로 가려면 <b>반사 신경 테스트 게이트</b>를 지나야 해요. 그런데… 구석의 인체 모형이 방금 눈을 깜빡인 것 같은데?',
   hints: ['의무실 <b>인체 구조 포스터</b>와 <b>인체 모형</b>을 꼼꼼히 비교해요. 장기 여섯 개가 모두 제자리에 있나요?', '게이트는 요원 카드를 고른 뒤, 자극이 <b>감각 기관 → 감각 신경 → 뇌 → 운동 신경 → 운동 기관</b>으로 전달되는 순서로 카드를 놓아요. 쇠 열쇠는 <b>전자석</b>으로 끌어당겨요. 자동차 길 찾기에는 작전실 <b>터널 지도</b>(길이)와 차고 <b>주행 기록</b>(걸린 시간)이 함께 필요해요.', '모형 점검: 심장·간·콩팥 <b>자리가 틀렸어요</b>, 폐·위·작은창자 <b>제자리</b>. 게이트: <b>눈 → 감각 신경 → 뇌 → 운동 신경 → 팔 근육</b>. 터널(1초에 가는 거리): 가 3m · 나 4m → <b>➡️</b>, 다 6m · 라 5m → <b>⬅️</b>, 마 6m · 바 5m → <b>⬅️</b>.'],

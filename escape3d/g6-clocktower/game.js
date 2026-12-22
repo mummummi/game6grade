@@ -228,7 +228,9 @@ function playground(c, P0, o = {}) { const { THREE, M, box, cyl, at } = c; const
   for (let i = 0; i < 22; i++) { const t = snowPine(c, 5 + rr() * 4); const a = rr() * Math.PI * 2, rad = 30 + rr() * 16; const pz = P0[1] + Math.sin(a) * rad; if (o.minZ !== undefined && pz < o.minZ) continue; t.position.set(P0[0] + Math.cos(a) * rad, 0, pz); g.add(t); }
   for (const [x, z, s] of o.snowmen || []) g.add(at(snowman(c, s), x, 0, z));
   return { g, crowd }; }
-function snowman(c, s = 1) { const { THREE, M, sph, cyl, at } = c; const g = new THREE.Group(); const w = M(0xffffff, { r: .7 }); g.add(at(sph(.45 * s, w, 16), 0, .4 * s, 0)); g.add(at(sph(.32 * s, w, 16), 0, .98 * s, 0)); g.add(at(sph(.22 * s, w, 14), 0, 1.42 * s, 0));
+/* 블렌더 모델 (파일이 없으면 예전 도형) */
+function snowman(c, s = 1) { const m = c.MD && c.MD('snowman'); if (!m) return snowmanOld(c, s); const g = new c.THREE.Group(); m.scale.setScalar(s * .58); g.add(m); return g; }
+function snowmanOld(c, s = 1) { const { THREE, M, sph, cyl, at } = c; const g = new THREE.Group(); const w = M(0xffffff, { r: .7 }); g.add(at(sph(.45 * s, w, 16), 0, .4 * s, 0)); g.add(at(sph(.32 * s, w, 16), 0, .98 * s, 0)); g.add(at(sph(.22 * s, w, 14), 0, 1.42 * s, 0));
   const bk = M(0x212121); for (const k of [-1, 1]) g.add(at(sph(.03 * s, bk, 6), k * .08 * s, 1.47 * s, .19 * s)); const nose = new THREE.Mesh(new THREE.ConeGeometry(.04 * s, .18 * s, 8), M(0xff7043)); nose.rotation.x = Math.PI / 2; nose.position.set(0, 1.42 * s, .27 * s); g.add(nose);
   g.add(at(cyl(.24 * s, .26 * s, .08 * s, M(0xc62828, { r: .7 }), 14), 0, 1.24 * s, 0)); const hat = at(cyl(.13 * s, .15 * s, .26 * s, M(0x1a237e), 12), 0, 1.72 * s, 0); g.add(hat); g.add(at(cyl(.22 * s, .22 * s, .03 * s, M(0x1a237e), 14), 0, 1.6 * s, 0)); return g; }
 /* ================= 방 1: 중앙 현관 홀 ================= */
@@ -288,7 +290,7 @@ const room1 = {
   bounds: { type: 'rect', hw: 8, hd: 6 },
   start: { x: 0, z: 4.3, yaw: 0 },
   backStart: { x: -6.7, z: -1.4, yaw: -Math.PI / 2 },
-  bg: 0xdfe8f0, exposure: 1.2, models: [], decoys: ['door', 'umb', 'stove', 'down'],
+  bg: 0xdfe8f0, exposure: 1.2, models: ['snowman'], decoys: ['door', 'umb', 'stove', 'down'],
   sparkY: { icom: 2.0, model: 1.75, board: 2.75, sci: 2.75, office: 2.65, prints: .45, shoes: 1.95, lost: 1.05, stairs: 1.3, tdoor: 6.0, photos: 6.0, trophy: 6.2 },
   intro: '쿵! 등 뒤에서 현관문이 저절로 잠겼어요. 현관 위 시계는 3시 14분에 멈춰 있어요. 인터폰이 지지직거려요!',
   hints: [
@@ -609,7 +611,7 @@ const room2 = {
   id: 'sci', name: '옛 과학실',
   bounds: { type: 'rect', hw: 6, hd: 4.5 },
   start: { x: 4.75, z: 2.4, yaw: Math.PI / 2 },
-  bg: 0xcfdde6, exposure: 1.2, models: [], decoys: ['skel', 'micro', 'globe'],
+  bg: 0xcfdde6, exposure: 1.2, models: ['snowman'], decoys: ['skel', 'micro', 'globe'],
   sparkY: { chalk: 2.75, desk: 1.2, window: 2.8, plants: 1.6, cab: 2.55, gears: 1.45 },
   intro: '오래된 나무 냄새가 나는 과학실이에요. 칠판 위 시계도 3시 14분. 북쪽 창으로 눈 덮인 안마당과 시계탑이 보여요!',
   hints: [
@@ -766,7 +768,7 @@ const room3 = {
   id: 'tower', name: '시계탑 (기계실 · 종탑)',
   bounds: { type: 'rect', hw: 4, hd: 20 },
   start: { x: 2.15, z: 2.6, yaw: .69 },
-  bg: 0x1b1612, exposure: 1.25, models: [], decoys: ['face', 'lantern', 'tools', 'bell', 'nest', 'down'],
+  bg: 0x1b1612, exposure: 1.25, models: ['snowman'], decoys: ['face', 'lantern', 'tools', 'bell', 'nest', 'down'],
   sparkY: { dbox: 1.3, move: 1.75, wind: 1.55, set: 1.02, hatch: 2.7, jack: 2.2, plaque: 2.72, zip: 2.5 },
   intro: '좁은 나선 계단 끝, 시계탑 기계실이에요! 네 개의 커다란 시계판이 뒤에서 햇빛을 받아 노랗게 빛나요. 그런데 째깍 소리 하나 없이 조용해요…',
   hints: [
