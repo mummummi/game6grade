@@ -257,10 +257,13 @@ export async function runGame(cfg) {
       box.querySelectorAll('.rtabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); }); };
     draw(); return { set(d) { data = d; draw(); }, load: async (body) => { data = null; draw(); const d = await rankCall(body || { a: 'top' }); if (d) { data = d; draw(); } return d; }, get data() { return data; }, get tab() { return tab; } }; }
 
+  /* 서버 응답을 기다리지 않고, 미리 받아 둔 순위에 내 기록을 넣어 바로 보여 줘요 (서버 답이 오면 바꿔요) */
+  function predictRank(d, n, t, h) { if (!d || !d.ok) return null; const sc = t + h * 60; const one = P => { if (!P) return null; const mine = P.me ? P.me.t + P.me.h * 60 : Infinity; if (mine <= sc) return P; const others = P.top.filter(r => !r.me); const list = others.concat([{ n, t, h, me: true }]).sort((a, b) => (a.t + a.h * 60) - (b.t + b.h * 60) || a.t - b.t); const total = P.me ? P.total : P.total + 1; const better = others.filter(r => r.t + r.h * 60 < sc).length; const full = others.length < 10 || better < others.length; return { total, me: full ? { rank: better + 1, t, h } : null, top: list.slice(0, 10) }; };
+    return { ok: true, all: one(d.all), cls: d.cls ? one(d.cls) : null }; }
   /* 🏆 스코어보드: 기록을 남기면 화면 가득 반 친구들·전체 기록을 보여 줘요 */
-  function showBoard(d, first) { if (!d || !d.ok) return; let tab = first || (d.cls ? 'cls' : 'all'); let el = $('board'); if (!el) { el = document.createElement('div'); el.id = 'board'; document.body.appendChild(el); }
+  function showBoard(d, first, pending) { if (!d || !d.ok) return; let tab = first || (d.cls ? 'cls' : 'all'); let el = $('board'); if (!el) { el = document.createElement('div'); el.id = 'board'; document.body.appendChild(el); }
     const medal = ['🥇', '🥈', '🥉'];
-    const draw = () => { const P = tab === 'cls' ? d.cls : d.all, lab = tab === 'cls' ? '우리 반' : '전체 플레이어';
+    const draw = () => { el.dataset.tab = tab; const P = tab === 'cls' ? d.cls : d.all, lab = tab === 'cls' ? '우리 반' : '전체 플레이어';
       const top = (P && P.top) || [], pod = [top[1], top[0], top[2]], podH = [92, 124, 72], podI = [1, 0, 2];
       el.innerHTML = `<div class="bd-in"><div class="bd-hd"><div class="bd-ttl">🏆 ${esc(cfg.title)} 스코어보드</div><button class="bd-x" type="button" aria-label="닫기">✕</button></div>
         <div class="rtabs">${d.cls ? `<button type="button" data-t="cls" class="${tab === 'cls' ? 'on' : ''}">🏫 우리 반</button>` : ''}<button type="button" data-t="all" class="${tab === 'all' ? 'on' : ''}">🌏 전체</button></div>
@@ -269,7 +272,7 @@ export async function runGame(cfg) {
         <div class="bd-pod">${pod.map((r, k) => r ? `<div class="pd${r.me ? ' me' : ''}" style="--h:${podH[k]}px;animation-delay:${.15 + k * .12}s"><div class="pd-m">${medal[podI[k]]}</div><div class="pd-n">${esc(r.n)}</div><div class="pd-t">${fmt(r.t)} · 💡${r.h}</div><div class="pd-b">${podI[k] + 1}</div></div>` : '<div class="pd empty"></div>').join('')}</div>
         <ol class="bd-list" start="4">${top.slice(3).map((r, i) => `<li class="${r.me ? 'me' : ''}" style="animation-delay:${.5 + i * .06}s"><span class="rk">${i + 4}</span><span class="nm">${esc(r.n)}</span><span class="tm">${fmt(r.t)}</span><span class="ht">💡${r.h}</span></li>`).join('')}</ol>
         ${P.me && P.me.rank > top.length ? `<div class="bd-mine">… <b>${P.me.rank}등</b> 나 · ${fmt(P.me.t)} · 💡${P.me.h}</div>` : ''}`}
-        <p class="small" style="text-align:center">순위 점수 = 걸린 시간 + 힌트 1개당 1분 · 각자 가장 좋은 기록으로 겨뤄요</p>
+        ${pending ? '<p class="small bd-pend" style="text-align:center">⏳ 서버에 저장하는 중… 곧 최신 순위로 바뀌어요</p>' : ''}<p class="small" style="text-align:center">순위 점수 = 걸린 시간 + 힌트 1개당 1분 · 각자 가장 좋은 기록으로 겨뤄요</p>
         <div class="acts" style="justify-content:center"><button class="big bd-ok" type="button">확인</button></div></div>`;
       el.querySelectorAll('.rtabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
       const close = () => el.classList.remove('on'); el.querySelector('.bd-x').onclick = close; el.querySelector('.bd-ok').onclick = close; };
@@ -290,7 +293,7 @@ export async function runGame(cfg) {
         <div class="acts"><button class="ghost" id="again" type="button">처음부터 다시</button>${cfg.homeUrl ? `<a class="ghost lnk" href="${cfg.homeUrl}">다른 방탈출 고르기</a>` : ''}</div>`, r => {
         const nm = r.querySelector('#nm'); nm.value = myName(); const RB = rankBox(r, recSaved); { const bb = r.querySelector('#bigBoard'); if (bb) bb.onclick = async () => { bb.disabled = true; const d = RB.data && RB.data.ok ? RB.data : await rankCall({ a: 'top' }); bb.disabled = false; if (d && d.ok) showBoard(d); else toast('순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', 2000); }; } if (rankUrl()) RB.load(); if (recSaved) { r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; nm.value = recSaved.n; }
         r.querySelectorAll('.frb').forEach(b => b.onclick = () => freePlay(+b.dataset.i));
-        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; recSaved = rec; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; const RB2 = rankBox(r, rec); if (rankUrl()) RB2.load({ a: 'rec', n, t: rec.t, h }).then(d => showBoard(d)); };
+        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; recSaved = rec; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; const RB2 = rankBox(r, rec); if (rankUrl()) { const guess = predictRank(RB.data, n, rec.t, h); if (guess) { RB2.set(guess); showBoard(guess, null, true); } rankCall({ a: 'rec', n, t: rec.t, h }).then(d => { if (d && d.ok) { RB2.set(d); showBoard(d, $('board') && $('board').classList.contains('on') ? $('board').dataset.tab : null); } else if (guess) { const el = $('board'); const pe = el && el.querySelector('.bd-pend'); if (pe) pe.textContent = '⚠️ 인터넷이 불안정해서 아직 저장하지 못했어요.'; } }); } };
         r.querySelector('#again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); };
       });
       paused = true;
