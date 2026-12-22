@@ -23,7 +23,7 @@ header{background:#0d1020c9;border:1px solid #ffffff1f;border-radius:18px;paddin
 .neo-cover{position:relative;overflow:hidden;border:0!important;padding:0!important;border-radius:28px!important;min-height:min(74vh,640px);display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 24px 70px #000a;background:#11131f!important;text-align:left!important}
 .neo-cover .na{position:absolute;inset:0;background-size:cover;background-position:center;animation:nkb 22s ease-in-out infinite alternate}
 @keyframes nkb{from{transform:scale(1.02)}to{transform:scale(1.13) translate(-1.6%,-1.4%)}}
-.neo-cover .ns{position:absolute;inset:0;background:linear-gradient(180deg,#0000 0,#0002 34%,#070912d9 72%,#070912f7 100%)}
+.neo-cover .ns{position:absolute;inset:0;background:linear-gradient(180deg,#0000 0,#0002 34%,#070912d9 72%,#070912f7 100%),linear-gradient(90deg,#070912a6,#0709120d 72%)}
 .neo-cover .nb{position:relative;padding:26px clamp(18px,4vw,44px) 28px}
 .neo-cover .big,.neo-cover .big-emoji{display:inline-flex;width:76px;height:76px;align-items:center;justify-content:center;font-size:44px!important;line-height:1;border-radius:24px;background:#fff;box-shadow:0 10px 26px #0007;margin:0 0 10px;animation:npop .6s var(--ease) both}
 .neo-cover .big img,.neo-cover .big-emoji img{width:52px;height:52px}
