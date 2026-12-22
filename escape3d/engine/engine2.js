@@ -307,7 +307,7 @@ export async function runGame(cfg) {
   const fadeEl = $('fade');
   function enter(i, fromBack) {
     cur.group.visible = false; cur = RS[i]; cur.group.visible = true; S.room = i;
-    const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1; camera.far = R.far ?? 80; camera.updateProjectionMatrix();
+    const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1; if (R.far == null && cur._autoFar == null) { /* 먼 산·하늘이 잘리지 않게 방 크기에 맞춰 시야 거리를 정해요 */ try { const bb = new THREE.Box3().setFromObject(cur.group); const m = Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x), Math.abs(bb.min.z), Math.abs(bb.max.z)); cur._autoFar = Math.min(700, Math.max(80, isFinite(m) ? m * 1.5 + 30 : 80)); } catch (e) { cur._autoFar = 80; } } camera.far = R.far ?? cur._autoFar ?? 80; camera.updateProjectionMatrix();
     camSnap = true; prepTops(cur); colCache.clear(); cur._cm = null; footY = 0; vy = 0; swimming = false; const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
     $('roomName').textContent = `${R.name} (${i + 1}/${RS.length})`; save();
     if (S.started && !fromBack && R.intro && !flag('intro:' + i)) { setFlag('intro:' + i); toast(R.intro, 4200); }
@@ -417,7 +417,7 @@ export async function runGame(cfg) {
     for (const [id, sp] of cur.sparks) { sp.visible = !flag('done:' + id) && !flag(id) && !flag(id + cur.i); sp.position.y = sp.userData.base + Math.sin(tt * 2.4 + sp.position.x) * .07; const s = .36 + Math.sin(tt * 4 + sp.position.z) * .06; sp.scale.set(s, s, s); }
     const fp = S.free ? [S.x, S.z, S.yaw, S.pitch, camera.position.clone(), camera.quaternion.clone()] : null;
     inFrame = true; try { cur.room.onFrame && cur.room.onFrame(dt, tt, api); } finally { inFrame = false; }
-    if (fp) { [S.x, S.z, S.yaw, S.pitch] = fp; camera.position.copy(fp[4]); camera.quaternion.copy(fp[5]); for (const o of fadersOf(cur)) o.material.opacity = 0; }
+    if (fp) { hero.visible = third && !useAv; avatar.visible = third && useAv; [S.x, S.z, S.yaw, S.pitch] = fp; camera.position.copy(fp[4]); camera.quaternion.copy(fp[5]); for (const o of fadersOf(cur)) o.material.opacity = 0; }
     if (!paused && S.started && !document.hidden) { const nw = performance.now(); if (!fpsT) fpsT = nw; fpsN++; if (nw - fpsT > 4000) { const fps = fpsN * 1000 / (nw - fpsT); fpsN = 0; fpsT = nw; if (fps < 26 && PRX > .62) { PRX = Math.max(.6, PRX - .15); renderer.setPixelRatio(PRX); resize(); if (!LOWQ && !lowTip) { lowTip = 1; toast('화면이 버벅이면 오른쪽 위 ✨ 버튼을 눌러 ⚡ 부드럽게 모드로 바꿔 보세요.', 3200); } } } }
     renderer.render(scene, camera); requestAnimationFrame(frame);
   }
