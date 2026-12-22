@@ -16,6 +16,7 @@
    탈출: 하루와 함께 궤도차 안전 점검(quiz) → “하나, 둘!” 번갈아 눌러 달무리 터널(오르막) → 강 위 철교, 하늘의 달무리와 첫눈 → 은하수역 고가 승강장
    반전 ① 하얀 아이 유령 = 1호차에서 먼저 깬 단짝 하루 ② 검은 그림자 유령 = 막 깨어 일어선 나(CCTV) ③ 보랏빛 도깨비불 = 지하 스마트팜 LED ④ 마지막 역장 윤달수 = 하루의 할아버지
    교과: 수학(속력과 거리, 비례식과 축척, 시간 계산) · 과학(전자석의 세기와 극, 광합성, 계절에 따른 낮의 길이, 빛의 굴절·달무리) · 사회(우리 경제의 성장) · 실과(조건문) */
+const put = (p, o) => (p.add(o), o);
 const TXT = (g, s, x, y, size, col = '#333', al = 'center') => { g.font = `${size}px Jua, sans-serif`; if (g.measureText && g.canvas) { const mw = g.canvas.width * .94; let z = size; while (z > 8 && g.measureText(s).width > mw) { z -= 2; g.font = `${z}px Jua, sans-serif`; } } g.fillStyle = col; g.textAlign = al; g.textBaseline = 'middle'; g.fillText(s, x, y); };
 const label = (c, w, h, text, bg, fg, size) => new c.THREE.Mesh(new c.THREE.PlaneGeometry(w, h), new c.THREE.MeshBasicMaterial({ map: c.ctex(512, Math.round(512 * h / w), (g, W, H) => { g.fillStyle = bg; g.fillRect(0, 0, W, H); TXT(g, text, W / 2, H / 2, size * 2, fg); }) }));
 const screen = (c, w, h, pw, ph, draw, extra = {}) => new c.THREE.Mesh(new c.THREE.PlaneGeometry(w, h), new c.THREE.MeshBasicMaterial({ map: c.ctex(pw, ph, draw), ...extra }));
