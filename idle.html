@@ -117,6 +117,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .bitem.cas{background:linear-gradient(#8a6a1a,#5a420a)!important;border-color:#ffd166!important}
 .dragon{width:22%!important;font-size:0!important;filter:drop-shadow(0 0 18px #ff4d4d)!important}.dragon img{width:100%}
 .popb{animation:popb .5s cubic-bezier(.3,1.7,.6,1)}@keyframes popb{0%{transform:scale(.1) translateY(30%)}100%{transform:scale(1)}}
+</style><style>/*NKG*/.land{cursor:pointer;touch-action:manipulation}.land.gold{box-shadow:0 0 0 7px #ffd83d,0 0 50px #ffb02f!important}.land.gold:after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(#ffe04a00 40%,#ffb02f88);animation:fvv2 .4s infinite alternate;z-index:290}@keyframes fvv2{to{opacity:.4}}
+.goose{position:absolute;left:-14%;z-index:320;font-size:62px;background:none;filter:drop-shadow(0 0 14px #ffd83d) drop-shadow(0 6px 4px #0006);padding:6px;line-height:1}
+.gbar2{position:relative;height:30px;margin-top:8px;border:4px solid #fff;border-radius:99px;background:#12162f;overflow:hidden}.gbar2 i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb01f,#ffe98a);transition:width .15s}.gbar2 span{position:absolute;inset:0;text-align:center;font:400 16px/22px Jua,sans-serif;color:#fff;-webkit-text-stroke:4px #12162f;paint-order:stroke fill}.gbar2.on{animation:ultp2 .4s infinite alternate}@keyframes ultp2{to{box-shadow:0 0 24px #ffb02f}}
+.cfly{position:fixed;z-index:130;font-size:28px;pointer-events:none}
 </style></head>
 <body class="g6">
 <div class="hud"><a href="/weekly/play/?grade=6">🏠</a><span class="t">👑 꼬마 왕국 키우기</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="mute" title="소리">🔊</button></div>
@@ -372,7 +376,9 @@ function keypad(onSubmit,opts){opts=opts||{};const box=h('div','kpwrap');const d
   document.addEventListener('keydown',onKey);return api}
 let S;
 </script>
+<script src="fx/neo-kit.js?v=3"></script>
 <script>
+
 /* ── 꼬마 왕국 키우기 (10~20분) ── */
 const BLD=[
   {e:'🌾',n:'밀밭',c:15,i:1},{e:'🐔',n:'닭장',c:100,i:5},{e:'🐄',n:'목장',c:600,i:22},
@@ -383,19 +389,20 @@ const LOTS=[[36.25, 45.99], [63.75, 45.99], [36.25, 70.07], [63.75, 70.07], [22.
 const GROW=1.17,ANSMODE=L('choice','choice','keypad');
 const RANKS=[[0,'🏕️ 작은 텃밭'],[8,'🏡 시골 마을'],[20,'🏘️ 북적 마을'],[40,'🏙️ 읍내'],[65,'🌆 큰 도시']];
 let AUTO=false,TS=1;
-const freshRun=()=>({coins:0,own:[0,0,0,0,0,0],sch:0,castle:0,t:0,solved:0,wrong:0,combo:0,slots:[],dragonT:110,done:false});
+const MILE=[10,25,50,100],mult=n=>Math.pow(2,MILE.filter(m=>n>=m).length);
+const freshRun=()=>({gt:0,gg:0,goose:25,coins:0,own:[0,0,0,0,0,0],sch:0,castle:0,t:0,solved:0,wrong:0,combo:0,slots:[],dragonT:110,done:false});
 const GAMEDEF={
   boot(){S=loadSave(()=>({v:SAVE_V,end:0,best:0,run:null,clears:0}));if(S.run&&!S.run.done)this.play();else this.intro()},
   intro(){
     $('#hudX').innerHTML=S.best?`<span class="chip">⏱️ 최단 ${this.mmss(S.best)}</span>`:'';
     $('#app').innerHTML=`<div class="intro"><div class="big">👑</div><h1>꼬마 왕국 키우기</h1>
-    <p>빈 땅에서 시작해 <b>나만의 왕국</b>을 세워요! 문제를 맞히면 💰 금화가 쏟아져요.</p>
-    <div class="rules">💰 문제를 맞히면 금화를 받아요. 연속으로 맞히면 더 많이!<br>🏗️ 금화로 밭·닭장·목장… 건물을 지으면 <b>가만히 있어도</b> 금화가 들어와요.<br>📚 <b>공부방</b>을 올리면 정답 보상이 2배씩 커져요.<br>🐉 가끔 나타나는 <b>용</b>을 문제로 물리치면 보물을 얻어요!<br>🏰 <b>왕의 성</b>(${fmt(GOAL)} 금화)을 완성하면 성공! 약 10~20분 걸려요.</div>
+    <p>빈 땅에서 시작해 <b>나만의 왕국</b>을 세워요! 문제를 맞히면 💰 금화가 쏟아져요.${S.crown?`<br>👑 왕위 계승 ${S.crown}번 · 금화 수입 <b>+${S.crown*50}%</b>`:''}</p>
+    <div class="rules">💰 문제를 맞히면 금화를 받아요. 연속으로 맞히면 더 많이!<br>🏗️ 금화로 밭·닭장·목장… 건물을 지으면 <b>가만히 있어도</b> 금화가 들어와요.<br>📚 <b>공부방</b>을 올리면 정답 보상이 2배씩 커져요.<br>👆 <b>땅을 톡톡</b> 두드려도 금화가 나와요. 정답과 두드리기로 <b>황금 시간</b>(수입 3배)을 채워요!<br>🪿 날아가는 <b>황금 거위</b>를 놓치지 마세요!<br>⬆️ 같은 건물이 10·25·50채가 되면 그 건물 수입이 <b>2배</b>!<br>🐉 가끔 나타나는 <b>용</b>을 문제로 물리치면 보물을 얻어요!<br>🏰 <b>왕의 성</b>(${fmt(GOAL)} 금화)을 완성하면 성공! 약 10~20분 걸려요.</div>
     <button class="btn" id="go">${S.run&&S.run.done?'👑 새 왕국 세우기':'🌱 왕국 세우기 시작!'}</button></div>`;
     $('#go').onclick=()=>{S.run=freshRun();save();this.play()};
   },
   mmss(t){t=Math.floor(t);return `${Math.floor(t/60)}분 ${String(t%60).padStart(2,'0')}초`},
-  inc(){return BLD.reduce((a,b,i)=>a+b.i*S.run.own[i],0)},
+  inc(){return BLD.reduce((a,b,i)=>a+b.i*S.run.own[i]*mult(S.run.own[i]),0)*(1+.5*(S.crown||0))*(S.run.gt>0?3:1)},
   cost(i){return Math.ceil(BLD[i].c*Math.pow(GROW,S.run.own[i]))},
   schCost(){return Math.ceil(60*Math.pow(2.4,S.run.sch))},
   reward(){const r=S.run;return Math.round((8*Math.pow(2,r.sch)+this.inc()*6)*Math.min(1.5,1+r.combo*.05))},
@@ -403,24 +410,25 @@ const GAMEDEF={
   play(){const r=S.run;
     $('#app').innerHTML=`<div class="iwrap"><div class="ileft"><div class="istat"><span class="chip money" id="coins"></span><span class="chip" id="ips"></span><span class="chip" id="rank"></span><span class="chip" id="time"></span></div>
       <div class="land" id="land"><div class="river"></div><div class="castlezone" id="cz"></div><div id="slots"></div><div class="walker w1"><img src="art3d/idle/w1.webp" alt=""></div><div class="walker w2"><img src="art3d/idle/w2.webp" alt=""></div><div class="walker w3"><img src="art3d/idle/w3.webp" alt=""></div></div>
-      <div class="cbar"><div class="muted">🏰 왕의 성 공사</div><div class="bar"><i id="cbar"></i></div><div id="cparts"></div></div></div>
+      <div class="gbar2" id="gb2"><i></i><span>✨ 황금 시간</span></div><div class="cbar"><div class="muted">🏰 왕의 성 공사</div><div class="bar"><i id="cbar"></i></div><div id="cparts"></div></div></div>
       <div class="iright"><div class="panel qcard"><div class="qt">📜 문제를 풀어 금화를 모아요! <span id="combo"></span></div><div class="qq" id="qq"></div><div id="qa"></div><div class="rw" id="rw"></div></div>
       <div class="panel shop" id="shop"></div></div></div>`;
     if(r.slots.length>LOTS.length)r.slots=r.slots.sort((a,b)=>b.b-a.b).slice(0,LOTS.length);if(r.slots.length>LOTS.length)r.slots=r.slots.sort((a,b)=>b.b-a.b).slice(0,LOTS.length);if(r.slots.length>LOTS.length)r.slots=r.slots.sort((a,b)=>b.b-a.b).slice(0,LOTS.length);this.slotsEl=$('#slots');r.slots.forEach(s=>this.drawSlot(s,false));this.drawCastle();this.ask();this.drawShop();this.hud();
+    const land=$('#land');let tc=0,tt=0;land.onpointerdown=e=>{if(r.done||e.target.closest('.dragon,.goose'))return;const n=performance.now();if(n-tt<70)return;tc=n-tt<600?tc+1:1;tt=n;const v=Math.max(1,Math.round((this.inc()*.25+2*Math.pow(1.6,r.sch))*(1+Math.min(1,tc*.02))));r.coins+=v;if(r.gt<=0)r.gg=Math.min(1,(r.gg||0)+.008);NK.s.coin(tc%14);NK.buzz(8);if(window.NEO)NEO.burst(e.clientX,e.clientY,r.gt>0?8:4,90);floatAt(e.clientX,e.clientY-20,'+'+fmt(v),r.gt>0?'#ffb02f':'#ffe066');this.hud()};
     clearInterval(this.iv);let last=performance.now(),saveT=0,popT=0;
     this.iv=setInterval(()=>{const now=performance.now(),raw=(now-last)/1000,dt=raw*TS;last=now;if(r.done)return;r.coins+=this.inc()*dt;r.t+=raw;saveT+=dt;popT+=dt;
       if(popT>1.6&&r.slots.length){popT=0;const sl=pick(r.slots);const el=this.slotsEl.children[r.slots.indexOf(sl)];if(el&&!FAST){const p=rect(el);floatAt(p.x,p.y-20,'+'+fmt(BLD[sl.b].i*1.6),'#ffe066')}}
-      r.dragonT-=dt;if(r.dragonT<=0&&!this.dragon&&!AUTO)this.spawnDragon();
+      if(r.gt>0){r.gt-=raw;if(r.gt<=0){$('#land').classList.remove('gold');r.gg=0}}else if((r.gg||0)>=1&&!AUTO){r.gt=12;$('#land').classList.add('gold');NK.shout('황금 시간!','12초 동안 수입 3배','red');NK.s.level()}r.goose=(r.goose||25)-raw;if(r.goose<=0&&!AUTO){r.goose=R(28,48);this.goose()}r.dragonT-=dt;if(r.dragonT<=0&&!this.dragon&&!AUTO)this.spawnDragon();
       if(saveT>3){saveT=0;save()}this.hud();this.refreshShop()},100);
   },
   hud(){const r=S.run;$('#coins').textContent='💰 '+fmt(r.coins);$('#ips').textContent='⏩ 초당 '+fmt(this.inc());const n=r.own.reduce((a,b)=>a+b,0);
     $('#rank').textContent=r.castle>=4?'👑 왕국':RANKS.filter(x=>n>=x[0]).pop()[1];$('#time').textContent='⏱️ '+this.mmss(r.t);
-    $('#combo').textContent=r.combo>=2?`🔥 ${r.combo}연속`:'';$('#rw').innerHTML=`정답 보상: <b>💰 ${fmt(this.reward())}</b>`},
+    const gb=$('#gb2');if(gb){gb.firstChild.style.width=(r.gt>0?r.gt/12:(r.gg||0))*100+'%';gb.classList.toggle('on',r.gt>0);gb.lastChild.textContent=r.gt>0?`🔥 황금 시간 ${Math.ceil(r.gt)}초!`:'✨ 황금 시간까지'}$('#combo').textContent=r.combo>=2?`🔥 ${r.combo}연속`:'';$('#rw').innerHTML=`정답 보상: <b>💰 ${fmt(this.reward())}</b>`},
   ask(){const r=S.run;const q=GEN();this.Q=q;$('#qq').innerHTML=qfull(q.q);const qa=$('#qa');qa.innerHTML='';
     if(ANSMODE==='choice'){const ch=choices(q.a);this.ch=ch;const box=h('div','ich');ch.forEach((c,i)=>{const b=h('button','',ahtml(c));b.onclick=()=>this.answer(Math.abs(aval(c)-aval(q.a))<1e-9,b);box.appendChild(b)});qa.appendChild(box)}
     else{this.kp=keypad((v,api)=>{const ok=check(v,q);api.clear();api.flash(ok);this.answer(ok,null)});qa.appendChild(this.kp.el)}},
   answer(ok,btn){const r=S.run;if(this.lock)return;
-    if(ok){const rw=this.reward();r.coins+=rw;r.combo++;r.solved++;SND.coin();const p=rect($('#qq'));floatAt(p.x,p.y,'💰 +'+fmt(rw),'#ffe066');if(btn)btn.classList.add('good');if(r.combo%10===0)banner(`🔥 ${r.combo}연속 정답!`)}
+    if(ok){const rw=this.reward();r.coins+=rw;r.combo++;r.solved++;if(r.gt<=0)r.gg=Math.min(1,(r.gg||0)+.13);else r.gt=Math.min(15,r.gt+1.5);NK.s.good(r.combo);if(window.NEO&&!AUTO){const c=$('#coins').getBoundingClientRect();const q0=rect($('#qq'));NEO.burst(q0.x,q0.y,16,190);for(let i=0;i<7;i++){const e=h('div','cfly','🪙');e.style.left=q0.x+'px';e.style.top=q0.y+'px';document.body.appendChild(e);e.animate([{transform:'translate(-50%,-50%)'},{transform:`translate(${(Math.random()-.5)*160}px,${-40-Math.random()*70}px)`,offset:.35},{transform:`translate(${c.left+30-q0.x}px,${c.top+16-q0.y}px) scale(.6)`}],{duration:520+i*50,easing:'ease-in'}).onfinish=()=>e.remove()}}const p=rect($('#qq'));floatAt(p.x,p.y,'💰 +'+fmt(rw),'#ffe066');if(btn)btn.classList.add('good');if(r.combo%10===0)banner(`🔥 ${r.combo}연속 정답!`)}
     else{r.combo=0;r.wrong++;SND.bad();if(btn){btn.classList.add('bad');[...$('#qa .ich').children].forEach((b,i)=>{if(Math.abs(aval(this.ch[i])-aval(this.Q.a))<1e-9)b.classList.add('good')})}$('#qq').classList.remove('shake');void $('#qq').offsetWidth;$('#qq').classList.add('shake')}
     this.lock=true;setTimeout(()=>{this.lock=false;this.ask()},AUTO?1:ok?220:900);this.hud();this.refreshShop()},
   drawShop(){const r=S.run;
@@ -436,8 +444,9 @@ const GAMEDEF={
   buy(k){const r=S.run;
     if(k==='s'){const c=this.schCost();if(r.coins<c)return;r.coins-=c;r.sch++;SND.good();banner('📚 공부방 Lv.'+r.sch);}
     else if(k==='c'){if(r.castle>=4)return;const c=this.partCost();if(r.coins<c)return;r.coins-=c;r.castle++;SND.win();this.drawCastle(true);banner(PARTS[r.castle-1].e+' '+PARTS[r.castle-1].n+'!');if(r.castle>=4)return this.win()}
-    else{const i=+k,c=this.cost(i);if(r.coins<c)return;r.coins-=c;r.own[i]++;SND.coin();if(r.slots.length<LOTS.length){const s={b:i};r.slots.push(s);this.drawSlot(s,true)}else{let s=null;r.slots.forEach(x=>{if(x.b<i&&(!s||x.b<s.b))s=x});if(s){s.b=i;const el=this.slotsEl.children[r.slots.indexOf(s)];if(el){el.innerHTML=`<img class="popb" src="art3d/idle/b${i}.webp" alt="">`}}}}
+    else{const i=+k,c=this.cost(i);if(r.coins<c)return;r.coins-=c;r.own[i]++;NK.s.merge(1+i);if(MILE.includes(r.own[i])){NK.shout(BLD[i].n+' '+r.own[i]+'채!','수입이 2배가 됐어요','blue');NK.s.level()}if(r.slots.length<LOTS.length){const s={b:i};r.slots.push(s);this.drawSlot(s,true)}else{let s=null;r.slots.forEach(x=>{if(x.b<i&&(!s||x.b<s.b))s=x});if(s){s.b=i;const el=this.slotsEl.children[r.slots.indexOf(s)];if(el){el.innerHTML=`<img class="popb" src="art3d/idle/b${i}.webp" alt="">`}}}}
     save();this.hud();this.refreshShop()},
+  goose(){const r=S.run,l=$('#land');if(!l)return;const g=h('button','goose','🪿');g.style.top=8+Math.random()*50+'%';l.appendChild(g);NK.s.gem(3);const a=g.animate([{left:'-14%'},{left:'104%'}],{duration:L(8500,7000,5600),easing:'linear'});a.onfinish=()=>g.remove();g.onpointerdown=e=>{e.stopPropagation();const v=this.reward()*3;r.coins+=v;NK.s.level();NK.shout('황금 거위!','💰 +'+fmt(v));if(window.NEO)NEO.burst(e.clientX,e.clientY,34,260);g.remove();this.hud()}},
   drawSlot(s,anim){const k=S.run.slots.indexOf(s),p=LOTS[k%LOTS.length];const e=h('div','bld',`<img${anim?' class="popb"':''} src="art3d/idle/b${s.b}.webp" alt="">`);e.style.left=p[0]+'%';e.style.top=p[1]+'%';e.style.zIndex=Math.round(p[1]);this.slotsEl.appendChild(e);if(anim&&!FAST){setTimeout(()=>{const q=rect(e);burst(q.x,q.y,'✨',6)},50)}},
   drawCastle(anim){const r=S.run;$('#cz').innerHTML=r.castle?`<img${anim?' class="popb"':''} src="art3d/idle/c${r.castle}.webp" alt="">`:'<span class="sign">🚧 성을 지을 자리</span>'},
   spawnDragon(){const r=S.run;this.dragon=true;const d=h('div','dragon','<img src="e3d/1f409.webp" alt="">');$('#land').appendChild(d);SND.beep();
@@ -447,10 +456,10 @@ const GAMEDEF={
       const end=win=>{clearInterval(tm);md.remove();this.fighting=false;flee();if(win){const rw=Math.round(this.inc()*30+500*Math.pow(2,r.sch));r.coins+=rw;confetti(30);SND.win();banner('💎 보물 💰'+fmt(rw))}else{SND.lose();banner('🐉 용이 날아갔어요')}save()};
       const nq=()=>{const q=GEN(),ch=choices(q.a);md.querySelector('#dq').innerHTML=qfull(q.q);const box=md.querySelector('#dch');box.innerHTML='';
         ch.forEach(c=>{const b=h('button','',ahtml(c));b.onclick=()=>{if(Math.abs(aval(c)-aval(q.a))<1e-9){need--;SND.boom();md.querySelector('#dn').textContent=need;left+=5;md.querySelector('#dt').textContent=left;const g=md.querySelector('#dg');g.classList.remove('shake');void g.offsetWidth;g.classList.add('shake');if(need<=0)end(true);else nq()}else{SND.bad();b.classList.add('bad');b.disabled=true}};box.appendChild(b)})};nq()}},
-  win(){const r=S.run;r.done=true;clearInterval(this.iv);S.end=Date.now();S.clears++;if(!S.best||r.t<S.best)S.best=r.t;save();markDone();confetti(80);SND.win();
+  win(){const r=S.run;r.done=true;clearInterval(this.iv);S.end=Date.now();S.clears++;S.crown=(S.crown||0)+1;if(!S.best||r.t<S.best)S.best=r.t;save();markDone();confetti(80);SND.win();
     const file=location.pathname.split('/').pop();
-    const md=h('div','modal',`<div class="panel popin"><div style="font-size:90px">🏰</div><h2>👑 왕국 완성!</h2><p>걸린 시간 <b>${this.mmss(r.t)}</b> · 맞힌 문제 <b>${r.solved}</b>개<br>건물 <b>${r.own.reduce((a,b)=>a+b,0)}</b>채 · 공부방 Lv.${r.sch}</p>
-      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">👑 새 왕국 세우기</button>${LV!=='hard'?`<a class="btn ghost" style="text-decoration:none" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 →</a>`:''}<a class="btn ghost" style="text-decoration:none" href="/weekly/play/?grade=6">🏠 처음으로</a></div></div>`);
+    const md=h('div','modal',`<div class="panel popin"><div style="font-size:90px">🏰</div><h2>👑 왕국 완성!</h2><p>걸린 시간 <b>${this.mmss(r.t)}</b> · 맞힌 문제 <b>${r.solved}</b>개<br>👑 <b>왕위 계승!</b> 다음 왕국은 금화 수입 <b>+${S.crown*50}%</b>로 시작해요<br>건물 <b>${r.own.reduce((a,b)=>a+b,0)}</b>채 · 공부방 Lv.${r.sch}</p>
+      <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button class="btn" id="again">👑 새 왕국 세우기</button>${LV!=='hard'?`<a class="btn ghost" style="text-decoration:none" href="${file}?lv=${LV==='easy'?'normal':'hard'}">다음 단계 →</a>`:''}<a class="btn ghost" style="text-decoration:none" href="/weekly/play/?grade=3">🏠 처음으로</a></div></div>`);
     document.body.appendChild(md);md.querySelector('#again').onclick=()=>{md.remove();S.run=freshRun();save();this.play()};this.done=true},
 };
 window.__auto=()=>new Promise(res=>{AUTO=true;TS=1;if(!S.run||S.run.done){S.run=freshRun();GAMEDEF.play()}
@@ -461,12 +470,13 @@ window.__auto=()=>new Promise(res=>{AUTO=true;TS=1;if(!S.run||S.run.done){S.run=
       const opts=BLD.map((b,i)=>[GAMEDEF.cost(i)/b.i,GAMEDEF.cost(i),String(i)]).filter((o,i)=>i===0||r.own[i-1]>0);opts.push([GAMEDEF.schCost()/(8*Math.pow(2,r.sch)/8),GAMEDEF.schCost(),'s']);opts.sort((a,b)=>a[0]-b[0]);
       if(r.coins>=opts[0][1])GAMEDEF.buy(opts[0][2]);else break}},5)});
 
+
 </script>
 <script>
 GAMEDEF.boot();
 </script>
 <script src="e3d.js"></script>
 <script src="coin.js"></script>
-<script src="fx/neo-arcade.js?v=4"></script>
+<script src="fx/neo-arcade.js?v=5"></script>
 </body>
 </html>

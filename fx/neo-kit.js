@@ -6,7 +6,7 @@ NK.rr=function(a,b){return a+Math.random()*(b-a)};NK.ri=function(a,b){return a+M
 NK.pick=function(a){return a[Math.floor(Math.random()*a.length)]};NK.clamp=function(v,a,b){return v<a?a:v>b?b:v};
 NK.ease=function(t){return 1-Math.pow(1-t,3)};NK.back=function(t){var c=1.9;return 1+(c+1)*Math.pow(t-1,3)+c*Math.pow(t-1,2)};
 /* 그림 */
-var IM={};NK.im=function(n,src){if(IM[n])return IM[n];var i=new Image();i.decoding='async';i.src=src||('art/nk/'+n+'.webp');return IM[n]=i};
+var IM={};NK.im=function(n,src){if(IM[n])return IM[n];var i=new Image();i.decoding='async';i.src=src||((NK.base||'art/nk/')+n+'.webp');return IM[n]=i};
 NK.ok=function(i){return i&&i.complete&&i.naturalWidth};
 var SC={};NK.spr=function(n,h){/* 미리 줄여 둔 그림 */var i=NK.im(n);if(!NK.ok(i))return null;var k=n+'@'+h,c=SC[k];if(c)return c;c=SC[k]=document.createElement('canvas');var s=NK.R||1;c.lh=h;c.lw=h*i.naturalWidth/i.naturalHeight;c.height=Math.max(1,Math.round(h*s));c.width=Math.max(1,Math.round(c.lw*s));var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,c.width,c.height);return c};
 var FL={};NK.flash=function(c){if(c.fl)return c.fl;var f=document.createElement('canvas');f.width=c.width;f.height=c.height;f.lw=c.lw;f.lh=c.lh;var x=f.getContext('2d');x.drawImage(c,0,0);x.globalCompositeOperation='source-atop';x.fillStyle='#ffffffd9';x.fillRect(0,0,f.width,f.height);return c.fl=f};
