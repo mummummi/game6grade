@@ -71,6 +71,25 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .btn{background-image:linear-gradient(#ffffff40,#ffffff00 55%)!important;border:2px solid #ffffff55!important;text-shadow:0 1px 0 #fff6}
 .btn:hover{filter:brightness(1.06)}
 .chip{box-shadow:0 3px 0 #0003}
+</style><style>/*NEOSORT*/
+#app.fac{max-width:none;height:calc(100vh - 56px);min-height:430px;display:flex;flex-direction:column;gap:0;padding:12px 0 14px;overflow:hidden;position:relative;background:url(art/neo_factory.webp) center 20%/cover}
+.fac .qbox{background:#fff;color:#1b1f4a;border:5px solid #ffb01f;border-radius:24px;box-shadow:0 7px 0 #0005;font-size:28px;margin:0 auto;padding:8px 34px}.fac .qbox small{color:#5b628c;opacity:1}
+.fac .belt{flex:0 0 auto;height:clamp(150px,29vh,210px);margin:auto 0 8px;border:0;border-radius:0;overflow:visible;background:none;animation:none;z-index:5}
+.fac .belt:before,.fac .belt:after{display:none}
+.fac .mov{position:absolute;left:0;right:0;bottom:0;height:62px;background:repeating-linear-gradient(90deg,#3d4567 0 46px,#343b5a 46px 92px);border-top:7px solid #7f8bb8;border-bottom:16px solid #20253e;box-shadow:0 14px 20px #0006,inset 0 8px 0 #ffffff14;animation:beltmv2 1.1s linear infinite}@keyframes beltmv2{to{background-position:92px 0}}
+.fac .belt.fever .mov{background:repeating-linear-gradient(90deg,#ff8a3c 0 46px,#ff6a2b 46px 92px);animation-duration:.5s;border-top-color:#ffe04a}
+.fac .belt.fever:before{display:block;content:'';position:absolute;inset:-30px 0 0;top:-30px;transform:none;opacity:1;background:radial-gradient(60% 90% at 50% 100%,#ffcf4a99,#ffcf4a00)}
+.fac .endzone{width:110px;background:linear-gradient(90deg,transparent,#ff3b55aa)}
+.fac .item{top:auto;bottom:44px;height:clamp(104px,22vh,150px);min-width:clamp(130px,26vh,180px);max-width:300px;padding:14px 16px;border-radius:16px;background:linear-gradient(#e9b877,#cf9450);border:4px solid #8a5626;box-shadow:inset 0 14px 0 #f3cd94,0 10px 14px #0007;color:#2a1a08}
+.fac .item:before{content:'';position:absolute;left:50%;top:0;width:26px;height:100%;margin-left:-13px;background:#f7e2b655}
+.fac .item span{position:relative;background:#fffdf5;border-radius:12px;padding:9px 14px;box-shadow:0 3px 0 #0003;font-size:calc(var(--fs)*1.12)}
+.fac .item.gold{background:linear-gradient(#ffe98a,#f3b21c);border-color:#a86f00;box-shadow:inset 0 14px 0 #fff3b8,0 0 34px #ffd54f}
+.fac .bins{padding:0 16px;gap:14px;max-width:1180px;width:100%;margin:0 auto}
+.fac .bin{min-height:clamp(118px,25vh,170px);border:0;border-radius:18px 18px 34px 34px;color:#fff;box-shadow:inset 0 16px 0 #0003,inset 0 22px 0 #ffffff30,0 9px 0 #0006;padding-top:26px;text-shadow:0 2px 4px #0006}
+.fac .bin:nth-child(1){background:linear-gradient(#ff8f8f,#e2434f)}.fac .bin:nth-child(2){background:linear-gradient(#7fc0ff,#2f7df0)}.fac .bin:nth-child(3){background:linear-gradient(#ffd766,#ec9510)}.fac .bin:nth-child(4){background:linear-gradient(#83e39a,#23a857)}
+.fac .bin .bn{font-size:25px}.fac .bin .bk{display:none}
+.fac .bin.ok{animation:binok .45s .4s}@keyframes binok{30%{transform:scale(1.06,.9)}60%{transform:scale(.97,1.06)}}.fac .bin.no{filter:grayscale(.7) brightness(.7)}.fac .bin.show{outline:7px solid #b8ffd2;box-shadow:0 0 34px #6effa8}.fac .bin.hot{transform:scale(1.05);outline:6px solid #fff}
+.fac .toast{margin:8px auto 0;min-height:38px}.fac #toast:not(:empty){background:#0d1020d9;color:#fff;border-radius:99px;padding:6px 20px;display:inline-block}
 </style></head>
 <body>
 <div class="hud"><a href="index.html">🏠</a><span class="t">🏭 척척 분류 공장</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="tts" title="문제 읽어 주기">🗣️</button><button class="ib" id="mute" title="소리">🔊</button></div>
@@ -131,20 +150,21 @@ function finish(win,score,stars,msg){if(win){S.end=Date.now();S.wins++;markDone(
 </script>
 <script>
 
+
 const STAGES=L(3,4,5),PER=L(8,10,12),MAXH=L(5,4,3),BELT=L(10,7.5,5.5)*GS*1000;
 let G=null;
 function stop(){if(!G)return;G.over=true;cancelAnimationFrame(G.raf)}
-function start(){stop();intro('컨베이어 벨트에 물건이 실려 와요. 알맞은 상자를 눌러(또는 끌어다 놓아) <b>척척 분류</b>해요!',[`공정 ${STAGES}개 · 공정마다 물건 ${PER}개`,'상자를 누르거나, 물건을 끌어 상자에 놓아요 (키보드 1~4도 돼요)',`잘못 넣거나 벨트 끝까지 가 버리면 하트가 줄어요 (하트 ${MAXH}개)`,'연속으로 맞히면 콤보 점수! 벨트는 점점 빨라져요'],play)}
+function start(){stop();$('#app').classList.remove('fac');intro('컨베이어 벨트에 물건이 실려 와요. 알맞은 상자를 눌러(또는 끌어다 놓아) <b>척척 분류</b>해요!',[`공정 ${STAGES}개 · 공정마다 물건 ${PER}개`,'상자를 누르거나, 물건을 끌어 상자에 놓아요 (키보드 1~4도 돼요)',`잘못 넣거나 벨트 끝까지 가 버리면 하트가 줄어요 (하트 ${MAXH}개)`,'연속으로 맞히면 콤보 점수! 5번 이어 맞히면 피버(점수 2배)','✨ 황금 상자는 점수 3배! 벨트는 점점 빨라져요'],play)}
 function play(){G={stages:shuffle(DATA).slice(0,STAGES).map(s=>Object.assign({},s,{items:shuffle(s.items).slice(0,PER)})),si:0,hearts:MAXH,score:0,combo:0,over:false};stage()}
 function upHud(){hud(`<span class="chip">🏭 ${G.si+1}/${STAGES}</span> <span class="chip">📦 ${Math.min(G.ii+1,PER)}/${PER}</span> <span class="chip hearts">${heartsTxt(G.hearts,MAXH)}</span> <span class="chip">⭐ ${G.score}</span>`)}
-function stage(){const s=G.stages[G.si];Object.assign(G,{ii:0,speed:1,cur:null,lock:false,over:false});const a=$('#app');a.innerHTML='';
+function stage(){const s=G.stages[G.si];Object.assign(G,{ii:0,speed:1,cur:null,lock:false,over:false});const a=$('#app');a.innerHTML='';a.classList.add('fac');
   a.appendChild(h('div','qbox popin',`🏭 공정 ${G.si+1} · ${esc(s.name)}<small>물건을 알맞은 상자에 넣어요</small>`));
-  const belt=h('div','belt','<div class="endzone"></div>');a.appendChild(belt);G.belt=belt;
-  const bins=h('div','bins');bins.style.setProperty('--n',s.bins.length);s.bins.forEach(([e,n],i)=>{const b=h('button','bin',`<span class="be">${e}</span><span class="bn">${esc(n)}</span><span class="bk">${i+1}번</span>`);b.onclick=()=>choose(i);bins.appendChild(b)});a.appendChild(bins);G.binsEl=bins;
+  const belt=h('div','belt','<div class="mov"></div><div class="endzone"></div><i class="rl"></i><i class="rr"></i>');a.appendChild(belt);G.belt=belt;
+  const bins=h('div','bins');bins.style.setProperty('--n',s.bins.length);belt.classList.toggle('fever',G.combo>=5);s.bins.forEach(([e,n],i)=>{const b=h('button','bin',`<span class="be">${e}</span><span class="bn">${esc(n)}</span><span class="bk">${i+1}번</span>`);b.onclick=()=>choose(i);bins.appendChild(b)});a.appendChild(bins);G.binsEl=bins;
   a.appendChild(h('div','toast','<span id="toast"></span>'));upHud();speak(s.name);setTimeout(()=>{if(!G.over)nextItem()},T(1200));G.raf=requestAnimationFrame(loop)}
 function nextItem(){const s=G.stages[G.si];if(G.ii>=s.items.length){clearStage();return}
-  const [lab,ans]=s.items[G.ii];const el=h('div','item',esc(lab));el.style.setProperty('--fs',(lab.length>14?17:lab.length>8?20:26)+'px');G.belt.appendChild(el);
-  G.cur={lab,ans,el,born:performance.now(),dur:BELT*G.speed,drag:null};G.lock=false;upHud();speak(lab);
+  const [lab,ans]=s.items[G.ii];const gold=Math.random()<.12;const el=h('div','item'+(gold?' gold':''),`<span>${esc(lab)}</span>`);el.style.setProperty('--fs',(lab.length>14?17:lab.length>8?20:26)+'px');G.belt.appendChild(el);
+  G.cur={gold,lab,ans,el,born:performance.now(),dur:BELT*G.speed,drag:null};G.lock=false;upHud();speak(lab);if(gold)$('#toast').innerHTML='<span style="color:#ffd54f">✨ 황금 상자! 맞히면 점수 3배</span>';
   el.addEventListener('pointerdown',dragStart)}
 function loop(t){if(G.over)return;const c=G.cur;if(c&&!G.lock&&!c.drag){const W=G.belt.clientWidth-c.el.offsetWidth;const p=(t-c.born)/c.dur;c.el.style.left=Math.max(0,p*W)+'px';if(p>=1)result(-1)}G.raf=requestAnimationFrame(loop)}
 function dragStart(e){const c=G.cur;if(!c||G.lock)return;e.preventDefault();const r=c.el.getBoundingClientRect();c.drag={dx:e.clientX-r.left,dy:e.clientY-r.top,at:performance.now()};
@@ -155,18 +175,21 @@ function dragStart(e){const c=G.cur;if(!c||G.lock)return;e.preventDefault();cons
 function binAt(x,y){return [...G.binsEl.children].findIndex(b=>{const r=b.getBoundingClientRect();return x>=r.left&&x<=r.right&&y>=r.top&&y<=r.bottom})}
 function choose(i){const c=G.cur;if(!c||G.lock||G.over)return;result(i)}
 function result(i){const c=G.cur,s=G.stages[G.si];G.lock=true;const bins=[...G.binsEl.children];const ok=i===c.ans;const t=$('#toast');
-  if(ok){G.combo++;const pts=10+Math.min(G.combo-1,5)*2;G.score+=pts;SND.good();bins[i].classList.add('ok');c.el.classList.add('gone');t.innerHTML=`<span style="color:var(--good)">⭕ 정답! +${pts}${G.combo>1?` · ${G.combo}콤보!`:''}</span>`}
-  else{(window.__WR=window.__WR||[]).push([c.lab,s.bins[c.ans][1]]);G.combo=0;G.hearts--;SND.bad();if(i>=0)bins[i].classList.add('no');bins[c.ans].classList.add('show');c.el.classList.add('shake');
+  if(ok){G.combo++;const pts=(10+Math.min(G.combo-1,5)*2)*(c.gold?3:1)*(G.combo>=5?2:1);G.score+=pts;SND.good();bins[i].classList.add('ok');fly(c.el,bins[i]);G.belt.classList.toggle('fever',G.combo>=5);if(G.combo===5&&window.NEO)setTimeout(()=>NEO.pop('🔥 피버! 점수 2배'),250);t.innerHTML=`<span style="color:var(--good)">⭕ 정답! +${pts}${G.combo>1?` · ${G.combo}콤보!`:''}</span>`}
+  else{(window.__WR=window.__WR||[]).push([c.lab,s.bins[c.ans][1]]);G.combo=0;G.hearts--;G.belt.classList.remove('fever');SND.bad();if(i>=0)bins[i].classList.add('no');bins[c.ans].classList.add('show');c.el.classList.add('shake');
     t.innerHTML=`<span style="color:var(--bad)">${i<0?'⏰ 놓쳤어요!':'❌ 아쉬워요!'}</span> ‘${esc(c.lab)}’은(는) <b>${esc(s.bins[c.ans][1])}</b> 상자예요`}
   upHud();setTimeout(()=>{bins.forEach(b=>b.classList.remove('ok','no','show'));c.el.remove();if(G.over)return;if(G.hearts<=0){stop();finish(false,G.score,0,'하트를 모두 잃었어요. 다시 도전해 봐요!');return}
     G.ii++;G.speed*=.95;nextItem()},T(ok?700:1700))}
+function fly(el,bin){const a=el.getBoundingClientRect(),b=bin.getBoundingClientRect();if(FAST||!el.animate){el.classList.add('gone');return}el.style.zIndex=30;const dx=b.left+b.width/2-a.left-a.width/2,dy=b.top+b.height*.45-a.top-a.height/2;el.animate([{transform:'none'},{transform:`translate(${dx*.5}px,${Math.min(-60,dy*.5-120)}px) rotate(12deg) scale(1.05)`,offset:.45},{transform:`translate(${dx}px,${dy}px) rotate(-6deg) scale(.35)`,opacity:1,offset:.92},{transform:`translate(${dx}px,${dy}px) scale(.1)`,opacity:0}],{duration:520,easing:'ease-in',fill:'forwards'})}
 function clearStage(){G.cur=null;$('#toast').innerHTML='🎉 공정 완료!';SND.win();
   setTimeout(()=>{if(G.over)return;G.si++;if(G.si>=STAGES){stop();const st=G.hearts===MAXH?3:G.hearts>=Math.ceil(MAXH/2)?2:1;finish(true,G.score,st,`공정 ${STAGES}개를 모두 끝냈어요!`)}else{stop();G.over=false;stage()}},T(1400))}
 document.addEventListener('keydown',e=>{if(!G||G.over)return;const n=+e.key;if(n>=1&&n<=4&&G.binsEl&&n<=G.binsEl.children.length)choose(n-1)});
 start();
 
+
 </script>
 <script src="e3d.js"></script>
 <script src="coin.js"></script>
+<script src="fx/neo-arcade.js?v=2"></script>
 </body>
 </html>

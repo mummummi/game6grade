@@ -73,6 +73,13 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .card .f{background:url(art3d/quiz/cardback.webp) center/contain no-repeat!important;border:none!important;box-shadow:none!important;font-size:0!important;filter:drop-shadow(0 5px 4px #0005)}
 .card:hover .f{filter:brightness(1.08) drop-shadow(0 7px 6px #0005)}
 .card .b{box-shadow:0 5px 0 #0004,0 8px 14px #0003!important}
+</style><style>/*NEOMEM*/
+.board{max-width:1180px!important;width:100%;margin:4px auto 0!important;display:grid;gap:10px!important;grid-template-columns:repeat(var(--c),1fr)!important;grid-auto-rows:minmax(0,1fr)!important}
+.board .card{height:auto!important;width:auto!important;aspect-ratio:auto!important;min-height:0!important;max-width:none!important}.board .card .in{height:100%!important}
+.board .f{background:url(art/neo_cardback.webp) center/100% 100% no-repeat!important;border-radius:18px!important}
+.board .b{border-radius:18px!important;border:5px solid #ffc94a!important;font-size:calc(var(--fs)*1.15)!important;padding:6px!important;color:#1b1f4a!important}.board .b.s1{border-color:#5fb4ff!important}
+.board .card.up{filter:drop-shadow(0 0 12px #ffe04a)}.board .card.got{animation:memgot .5s}@keyframes memgot{40%{transform:scale(1.12) rotate(3deg)}}.board .card.miss{animation:shake .35s}
+.legend{color:#fff;font-size:16px;opacity:1;text-shadow:0 1px 4px #000}
 </style></head>
 <body>
 <div class="hud"><a href="index.html">🏠</a><span class="t">🃏 기억력 짝꿍 카드</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="tts" title="문제 읽어 주기">🗣️</button><button class="ib" id="mute" title="소리">🔊</button></div>
@@ -133,14 +140,15 @@ function finish(win,score,stars,msg){if(win){S.end=Date.now();S.wins++;markDone(
 </script>
 <script>
 
+
 const PAIRS=L(6,8,10),PREVIEW=L(4000,2000,0),TLIM=LV==='easy'?0:Math.round(L(0,200,140)*GS);
 let G=null;
 function stop(){if(!G)return;G.over=true;clearInterval(G.tm)}
-function start(){stop();intro('뒤집힌 카드 두 장을 골라 <b>서로 짝이 되는 카드</b>를 찾아요. 문제 카드와 답 카드, 낱말과 뜻이 짝이에요!',[`짝 ${PAIRS}쌍 · 노란 카드와 파란 카드가 한 짝이에요`,PREVIEW?`시작하면 ${PREVIEW/1000}초 동안 모든 카드를 보여 줘요`:'미리 보기 없이 바로 시작해요',TLIM?`제한 시간 ${TLIM}초 안에 모두 찾아요`:'시간 제한이 없어요. 천천히 찾아요','적게 뒤집을수록 별을 많이 받아요'],play)}
+function start(){stop();intro('뒤집힌 카드 두 장을 골라 <b>서로 짝이 되는 카드</b>를 찾아요. 문제 카드와 답 카드, 낱말과 뜻이 짝이에요!',[`짝 ${PAIRS}쌍 · 노란 카드와 파란 카드가 한 짝이에요`,PREVIEW?`시작하면 ${PREVIEW/1000}초 동안 모든 카드를 보여 줘요`:'미리 보기 없이 바로 시작해요',TLIM?`제한 시간 ${TLIM}초 안에 모두 찾아요`:'시간 제한이 없어요. 천천히 찾아요','적게 뒤집을수록 별을 많이 받아요','연속으로 짝을 찾으면 보너스 점수!'],play)}
 function play(){const ps=shuffle(DATA).slice(0,PAIRS);const cards=shuffle(ps.flatMap((p,i)=>[{t:p[0],k:i,s:0},{t:p[1],k:i,s:1}]));
   G={cards,open:[],moves:0,found:0,lock:true,left:TLIM,over:false};const a=$('#app');a.innerHTML='';
   a.appendChild(h('div','legend',`<span style="background:#fff7e6"></span>문제·낱말 카드 <span style="background:#e6f4ff"></span>답·뜻 카드 — 노랑 1장 + 파랑 1장이 한 짝`));
-  const bd=h('div','board');bd.style.setProperty('--c',cards.length>16?5:4);a.appendChild(bd);
+  const bd=h('div','board');a.appendChild(bd);const fit=()=>{if(!bd.isConnected){removeEventListener('resize',fit);return}const W=bd.clientWidth,H=innerHeight-bd.getBoundingClientRect().top-scrollY-14,n=cards.length;let best=4,bv=0;for(let c=3;c<=10;c++){const rr=Math.ceil(n/c);if(c*rr-n>=c)continue;const v=Math.min(W/c,(H/rr)*1.25)-(n%c?12:0);if(v>bv){bv=v;best=c}}bd.style.setProperty('--c',best);bd.style.height=Math.max(260,H)+'px'};addEventListener('resize',fit);requestAnimationFrame(fit);
   cards.forEach((c,i)=>{const len=[...c.t].length;const el=h('div','card',`<div class="in"><div class="f">❓</div><div class="b s${c.s}" style="--fs:${len>12?15:len>7?18:len>3?24:34}px">${esc(c.t)}</div></div>`);el.onclick=()=>flip(i);c.el=el;bd.appendChild(el)});
   upHud();
   if(PREVIEW){cards.forEach(c=>c.el.classList.add('up'));setTimeout(()=>{if(G.over)return;cards.forEach(c=>c.el.classList.remove('up'));go()},T(PREVIEW))}else go()}
@@ -148,13 +156,15 @@ function go(){G.lock=false;if(TLIM)G.tm=setInterval(()=>{if(G.over)return;G.left
 function upHud(){hud(`<span class="chip">🃏 ${G.found}/${PAIRS}</span> <span class="chip">👆 ${G.moves}번</span>${TLIM?` <span class="chip">⏱ ${G.left}</span>`:''}`)}
 function flip(i){const c=G.cards[i];if(G.lock||G.over||c.got||G.open.includes(c))return;c.el.classList.add('up');SND.pop();speak(c.t);G.open.push(c);
   if(G.open.length<2)return;G.moves++;const [x,y]=G.open;G.open=[];
-  if(x.k===y.k&&x.s!==y.s){x.got=y.got=true;G.found++;setTimeout(()=>{x.el.classList.add('got');y.el.classList.add('got');SND.good()},250);upHud();
-    if(G.found===PAIRS){stop();const st=G.moves<=PAIRS*1.5?3:G.moves<=PAIRS*2.2?2:1;const score=Math.max(0,PAIRS*30-(G.moves-PAIRS)*5)+(TLIM?G.left:0);setTimeout(()=>finish(true,score,st,`${G.moves}번 만에 짝 ${PAIRS}쌍을 모두 찾았어요!`),T(700))}}
-  else{G.lock=true;upHud();setTimeout(()=>{x.el.classList.add('miss');y.el.classList.add('miss');SND.bad()},300);setTimeout(()=>{[x,y].forEach(c=>c.el.classList.remove('up','miss'));G.lock=false},T(1200))}}
+  if(x.k===y.k&&x.s!==y.s){x.got=y.got=true;G.found++;G.streak=(G.streak||0)+1;G.bonus=(G.bonus||0)+(G.streak-1)*10;setTimeout(()=>{x.el.classList.add('got');y.el.classList.add('got');SND.good()},250);upHud();
+    if(G.found===PAIRS){stop();const st=G.moves<=PAIRS*1.5?3:G.moves<=PAIRS*2.2?2:1;const score=Math.max(0,PAIRS*30-(G.moves-PAIRS)*5)+(TLIM?G.left:0)+(G.bonus||0);setTimeout(()=>finish(true,score,st,`${G.moves}번 만에 짝 ${PAIRS}쌍을 모두 찾았어요!`),T(700))}}
+  else{G.streak=0;G.lock=true;upHud();setTimeout(()=>{x.el.classList.add('miss');y.el.classList.add('miss');SND.bad()},300);setTimeout(()=>{[x,y].forEach(c=>c.el.classList.remove('up','miss'));G.lock=false},T(1200))}}
 start();
+
 
 </script>
 <script src="e3d.js"></script>
 <script src="coin.js"></script>
+<script src="fx/neo-arcade.js?v=2"></script>
 </body>
 </html>
