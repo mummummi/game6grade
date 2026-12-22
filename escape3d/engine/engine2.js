@@ -255,7 +255,25 @@ export async function runGame(cfg) {
     const draw = () => { const tabs = rankUrl() ? [['cls', '🏫 우리 반'], ['all', '🌏 전체'], ['dev', '💻 이 기기']] : [['dev', '💻 이 기기']];
       box.innerHTML = `${tabs.length > 1 ? `<div class="rtabs">${tabs.map(([k, n]) => `<button type="button" data-t="${k}" class="${k === tab ? 'on' : ''}">${n}</button>`).join('')}</div>` : ''}<div class="rbody">${tab === 'dev' ? recTable(loadRec(), mark) : data ? (data.ok ? rankTable(tab === 'cls' ? data.cls : data.all, tab === 'cls' ? '우리 반' : '전체 플레이어') : `<p class="small">순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.</p>`) : `<p class="small">${msg || '순위를 불러오는 중…'}</p>`}${tab !== 'dev' ? '<p class="small">순위 점수 = 걸린 시간 + 힌트 1개당 1분 · 내 가장 좋은 기록으로 겨뤄요</p>' : ''}</div>`;
       box.querySelectorAll('.rtabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); }); };
-    draw(); return { set(d) { data = d; draw(); }, load: async (body) => { data = null; draw(); const d = await rankCall(body || { a: 'top' }); if (d) { data = d; draw(); } } }; }
+    draw(); return { set(d) { data = d; draw(); }, load: async (body) => { data = null; draw(); const d = await rankCall(body || { a: 'top' }); if (d) { data = d; draw(); } return d; }, get data() { return data; }, get tab() { return tab; } }; }
+
+  /* 🏆 스코어보드: 기록을 남기면 화면 가득 반 친구들·전체 기록을 보여 줘요 */
+  function showBoard(d, first) { if (!d || !d.ok) return; let tab = first || (d.cls ? 'cls' : 'all'); let el = $('board'); if (!el) { el = document.createElement('div'); el.id = 'board'; document.body.appendChild(el); }
+    const medal = ['🥇', '🥈', '🥉'];
+    const draw = () => { const P = tab === 'cls' ? d.cls : d.all, lab = tab === 'cls' ? '우리 반' : '전체 플레이어';
+      const top = (P && P.top) || [], pod = [top[1], top[0], top[2]], podH = [92, 124, 72], podI = [1, 0, 2];
+      el.innerHTML = `<div class="bd-in"><div class="bd-hd"><div class="bd-ttl">🏆 ${esc(cfg.title)} 스코어보드</div><button class="bd-x" type="button" aria-label="닫기">✕</button></div>
+        <div class="rtabs">${d.cls ? `<button type="button" data-t="cls" class="${tab === 'cls' ? 'on' : ''}">🏫 우리 반</button>` : ''}<button type="button" data-t="all" class="${tab === 'all' ? 'on' : ''}">🌏 전체</button></div>
+        ${!P ? '<p class="bd-empty">학급 코드로 반에 들어오면 우리 반 순위도 볼 수 있어요.</p>' : !P.total ? '<p class="bd-empty">아직 기록이 없어요. 첫 번째 탈출자가 되어 보세요!</p>' : `
+        ${P.me ? `<div class="bd-me">${lab}에서 <b>${P.me.rank}등</b><small> / ${P.total}명</small></div>` : `<div class="bd-me"><small>${lab} ${P.total}명이 탈출했어요</small></div>`}
+        <div class="bd-pod">${pod.map((r, k) => r ? `<div class="pd${r.me ? ' me' : ''}" style="--h:${podH[k]}px;animation-delay:${.15 + k * .12}s"><div class="pd-m">${medal[podI[k]]}</div><div class="pd-n">${esc(r.n)}</div><div class="pd-t">${fmt(r.t)} · 💡${r.h}</div><div class="pd-b">${podI[k] + 1}</div></div>` : '<div class="pd empty"></div>').join('')}</div>
+        <ol class="bd-list" start="4">${top.slice(3).map((r, i) => `<li class="${r.me ? 'me' : ''}" style="animation-delay:${.5 + i * .06}s"><span class="rk">${i + 4}</span><span class="nm">${esc(r.n)}</span><span class="tm">${fmt(r.t)}</span><span class="ht">💡${r.h}</span></li>`).join('')}</ol>
+        ${P.me && P.me.rank > top.length ? `<div class="bd-mine">… <b>${P.me.rank}등</b> 나 · ${fmt(P.me.t)} · 💡${P.me.h}</div>` : ''}`}
+        <p class="small" style="text-align:center">순위 점수 = 걸린 시간 + 힌트 1개당 1분 · 각자 가장 좋은 기록으로 겨뤄요</p>
+        <div class="acts" style="justify-content:center"><button class="big bd-ok" type="button">확인</button></div></div>`;
+      el.querySelectorAll('.rtabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; draw(); });
+      const close = () => el.classList.remove('on'); el.querySelector('.bd-x').onclick = close; el.querySelector('.bd-ok').onclick = close; };
+    draw(); el.classList.add('on'); if (d && ((d.cls && d.cls.me && d.cls.me.rank <= 3) || (d.all && d.all.me && d.all.me.rank <= 3))) { good(); setTimeout(good, 300); } }
 
   function win() {
     if (S.won) return; S.won = true; save(); try { localStorage.setItem('esc3d2-done-' + cfg.id, JSON.stringify({ end: Date.now(), t: Math.round(S.t), h: hintTotal() })); localStorage.getItem('class-done-skip-' + cfg.id); } catch (e) { } good(); setTimeout(good, 350);
@@ -267,12 +285,12 @@ export async function runGame(cfg) {
     {
       const h = hintTotal(); const stars = h === 0 ? 3 : h <= 3 ? 2 : 1; const T = cfg.titles || ['🏆 전설의 탈출 마스터', '🕵️ 명탐정', '🔎 꼬마 탐정', '💪 끈기의 도전자']; const title = h === 0 ? T[0] : h <= 3 ? T[1] : h <= 6 ? T[2] : T[3];
       openModal(`<h2>🎉 탈출 성공!</h2><p class="starline">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</p><p style="text-align:center;font-family:Jua;font-size:22px">칭호: ${title}</p><div class="q" style="text-align:center">걸린 시간 <b>${fmt(S.t)}</b> · 쓴 힌트 <b>${h}개</b><br><small>${cfg.rooms.map((r, i) => `${r.name} ${S.hints[i]}개`).join(' · ')}</small></div>${cfg.winText || ''}
-        <p class="small namewarn">⚠️ 여기 적은 이름은 <b>우리 반·전체 순위표에서 다른 친구들에게 보여요.</b> 실명 대신 <b>별명</b>을 적어도 괜찮아요!</p><div class="ansrow"><input id="nm" maxlength="10" placeholder="별명 (예: 번개토끼, 별빛탐정)"><button class="big" id="sv" type="button">기록 남기기</button></div><div id="rk"></div>
+        <p class="small namewarn">⚠️ 여기 적은 이름은 <b>우리 반·전체 순위표에서 다른 친구들에게 보여요.</b> 실명 대신 <b>별명</b>을 적어도 괜찮아요!</p><div class="ansrow"><input id="nm" maxlength="10" placeholder="별명 (예: 번개토끼, 별빛탐정)"><button class="big" id="sv" type="button">기록 남기기</button></div><div id="rk"></div>${rankUrl() ? '<div class="acts" style="justify-content:center"><button class="ghost" id="bigBoard" type="button">🏆 스코어보드 크게 보기</button></div>' : ''}
         <div class="freebox"><b>🗺️ 맵에서 더 놀기</b><p class="small">탈출한 맵을 마음껏 돌아다니며 놀 수 있어요. 가고 싶은 곳을 골라요!</p><div class="acts">${RS.map((R, i) => `<button class="big frb" data-i="${i}" type="button">📍 ${esc(R.room.name)}</button>`).join('')}</div></div>
         <div class="acts"><button class="ghost" id="again" type="button">처음부터 다시</button>${cfg.homeUrl ? `<a class="ghost lnk" href="${cfg.homeUrl}">다른 방탈출 고르기</a>` : ''}</div>`, r => {
-        const nm = r.querySelector('#nm'); nm.value = myName(); const RB = rankBox(r, recSaved); if (rankUrl()) RB.load(); if (recSaved) { r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; nm.value = recSaved.n; }
+        const nm = r.querySelector('#nm'); nm.value = myName(); const RB = rankBox(r, recSaved); { const bb = r.querySelector('#bigBoard'); if (bb) bb.onclick = async () => { bb.disabled = true; const d = RB.data && RB.data.ok ? RB.data : await rankCall({ a: 'top' }); bb.disabled = false; if (d && d.ok) showBoard(d); else toast('순위를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.', 2000); }; } if (rankUrl()) RB.load(); if (recSaved) { r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; nm.value = recSaved.n; }
         r.querySelectorAll('.frb').forEach(b => b.onclick = () => freePlay(+b.dataset.i));
-        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; recSaved = rec; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; const RB2 = rankBox(r, rec); if (rankUrl()) RB2.load({ a: 'rec', n, t: rec.t, h }); };
+        r.querySelector('#sv').onclick = () => { const n = nm.value.trim() || '이름 없음'; try { localStorage.setItem('esc3d2-name', n); } catch (e) { } const d = new Date(); const rec = { n, t: Math.round(S.t), h, d: `${d.getMonth() + 1}/${d.getDate()}` }; recSaved = rec; const list = loadRec(); list.push(rec); try { localStorage.setItem(RKEY, JSON.stringify(list)); } catch (e) { } r.querySelector('#sv').disabled = true; r.querySelector('#sv').textContent = '저장했어요!'; const RB2 = rankBox(r, rec); if (rankUrl()) RB2.load({ a: 'rec', n, t: rec.t, h }).then(d => showBoard(d)); };
         r.querySelector('#again').onclick = () => { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); };
       });
       paused = true;
@@ -401,6 +419,6 @@ export async function runGame(cfg) {
     renderer.render(scene, camera); requestAnimationFrame(frame);
   }
   enter(0, false); cur.group.visible = true; requestAnimationFrame(frame);
-  if (location.search.includes('debug')) window.__dbg = { get S() { return S; }, get foot() { return footY; }, get swim() { return swimming; }, camera, jump: () => doJump(), get cur() { return cur; }, footAt: (x, z, fy) => footAt(x, z, fy), get hm() { return hmOn(); }, enter: i => enter(i), api, run, select: id => { sel = id; drawInv(); }, rooms: RS, get cur() { return cur.i; } };
+  if (location.search.includes('debug')) window.__dbg = { get S() { return S; }, get foot() { return footY; }, get swim() { return swimming; }, camera, jump: () => doJump(), get cur() { return cur; }, footAt: (x, z, fy) => footAt(x, z, fy), get hm() { return hmOn(); }, enter: i => enter(i), board: (d, t) => showBoard(d, t), api, run, select: id => { sel = id; drawInv(); }, rooms: RS, get cur() { return cur.i; } };
   return api;
 }
