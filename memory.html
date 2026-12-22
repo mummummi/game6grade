@@ -4,7 +4,7 @@
 <script>(function(){var P='g6-',S=Storage.prototype,G=S.getItem,T=S.setItem,R=S.removeItem;S.getItem=function(k){return G.call(this,P+k)};S.setItem=function(k,v){return T.call(this,P+k,v)};S.removeItem=function(k){return R.call(this,P+k)}})();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>기억력 짝꿍 카드 · 6학년</title>
+<title>짝꿍 타일 팡 · 6학년</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
 <style>
@@ -73,20 +73,21 @@ button{font:inherit;color:inherit;cursor:pointer;border:0}
 .card .f{background:url(art3d/quiz/cardback.webp) center/contain no-repeat!important;border:none!important;box-shadow:none!important;font-size:0!important;filter:drop-shadow(0 5px 4px #0005)}
 .card:hover .f{filter:brightness(1.08) drop-shadow(0 7px 6px #0005)}
 .card .b{box-shadow:0 5px 0 #0004,0 8px 14px #0003!important}
-</style><style>/*NEOMEM*/
-.board{max-width:1180px!important;width:100%;margin:4px auto 0!important;display:grid;gap:10px!important;grid-template-columns:repeat(var(--c),1fr)!important;grid-auto-rows:minmax(0,1fr)!important}
-.board .card{height:auto!important;width:auto!important;aspect-ratio:auto!important;min-height:0!important;max-width:none!important}.board .card .in{height:100%!important}
-.board .f{background:url(art/neo_cardback.webp) center/100% 100% no-repeat!important;border-radius:18px!important}
-.board .b{border-radius:18px!important;border:5px solid #ffc94a!important;font-size:calc(var(--fs)*1.15)!important;padding:6px!important;color:#1b1f4a!important}.board .b.s1{border-color:#5fb4ff!important}
-.board .card.up{filter:drop-shadow(0 0 12px #ffe04a)}.board .card.got{animation:memgot .5s}@keyframes memgot{40%{transform:scale(1.12) rotate(3deg)}}.board .card.miss{animation:shake .35s}
-.legend{color:#fff;font-size:16px;opacity:1;text-shadow:0 1px 4px #000}
+</style><style>/*NKG*/.mtb{background:url(art/nk/table.webp) center/cover #4d8a55}.mtp{position:absolute;inset:0;z-index:2}
+.tl{position:absolute;border-radius:16px;border:0;padding:3px 5px;background:linear-gradient(#fffef6,#f3ead0);box-shadow:inset 0 0 0 4px #fff,0 9px 0 #c79a4a,0 11px 0 #8e6726,0 16px 14px #0007;color:#1b1f4a;font:400 var(--fs)/1.08 Jua,sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;word-break:keep-all;overflow-wrap:anywhere;transition:left .24s cubic-bezier(.3,1.2,.5,1),top .24s cubic-bezier(.3,1.2,.5,1),width .24s,height .24s,filter .2s;animation:tlin .4s cubic-bezier(.2,1.4,.4,1) both;touch-action:manipulation}
+@keyframes tlin{from{opacity:0;transform:translateY(-120px) rotate(-8deg)}}
+.tl.a{background:linear-gradient(#f2faff,#cfe6fb);box-shadow:inset 0 0 0 4px #fff,0 9px 0 #4f8fc9,0 11px 0 #2d5f92,0 16px 14px #0007}.tl:before{content:'';position:absolute;left:9px;top:8px;width:11px;height:11px;border-radius:50%;background:#ffb01f}.tl.a:before{background:#2f7df0}
+.tl.dim{filter:brightness(.56) saturate(.7)}.tl:not(.dim):active{transform:translateY(6px)}.tl.nope{animation:shake .3s}.tl.hint{animation:tlh .5s infinite alternate;z-index:80!important}@keyframes tlh{to{transform:scale(1.1) rotate(2deg);filter:drop-shadow(0 0 16px #ffe04a)}}.tl.fly{animation:none}.tl.pop{animation:tlp .3s both;z-index:99!important}@keyframes tlp{40%{transform:scale(1.3)}100%{transform:scale(0) rotate(40deg);opacity:0}}.tl.spin{animation:tls .5s}@keyframes tls{50%{transform:rotateY(90deg)}}
+.mtt{position:absolute;z-index:1;left:3%;right:3%;bottom:12px;background:linear-gradient(#7b4a24,#5a3216);border:5px solid #d9a35c;border-radius:24px;box-shadow:0 8px 0 #3a1f0b,inset 0 6px 12px #0006;display:grid;grid-auto-flow:column;grid-auto-columns:1fr}.mtt i{margin:7px 5px 9px;border-radius:14px;background:#0003;box-shadow:inset 0 3px 6px #0005}.mtt.dng{border-color:#ff4d5f;animation:dng .5s infinite alternate}@keyframes dng{to{box-shadow:0 8px 0 #3a1f0b,0 0 30px #ff4d5f}}.mtt.bang{animation:shake .3s 3}
+.mtl{position:absolute;z-index:5;right:12px;top:8px;display:flex;gap:10px}.mtl button{position:relative;width:62px;height:48px;border-radius:16px;border:4px solid #fff;background:linear-gradient(#8fd0ff,#2f7df0);font-size:24px;box-shadow:0 5px 0 #174a96}.mtl button:active{transform:translateY(4px);box-shadow:none}.mtl b{position:absolute;right:-9px;top:-9px;min-width:24px;border-radius:99px;background:#ff3d6e;color:#fff;font:400 16px/24px Jua,sans-serif}
+.mtc{position:absolute;z-index:120;left:12px;top:6px;font:400 40px Jua,sans-serif;color:#ffe04a;-webkit-text-stroke:9px #2a1a5e;paint-order:stroke fill;opacity:0;pointer-events:none}.mtc.on{animation:nacb2 1.3s both}@keyframes nacb2{0%{opacity:0;transform:scale(.3)}20%{opacity:1;transform:scale(1.25)}35%,75%{opacity:1;transform:none}100%{opacity:0}}
 </style></head>
 <body>
-<div class="hud"><a href="index.html">🏠</a><span class="t">🃏 기억력 짝꿍 카드</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="tts" title="문제 읽어 주기">🗣️</button><button class="ib" id="mute" title="소리">🔊</button></div>
+<div class="hud"><a href="index.html">🏠</a><span class="t">🃏 짝꿍 타일 팡</span><span class="lvpill" id="lvPill"></span><span class="sp"></span><span id="hudX"></span><button class="ib" id="tts" title="문제 읽어 주기">🗣️</button><button class="ib" id="mute" title="소리">🔊</button></div>
 <div id="app"></div>
 <div id="err"><div class="panel"><h2>앗, 문제가 생겼어요 😢</h2><p>게임이 업데이트되었거나 저장 정보가 꼬였을 수 있어요.</p><button class="btn" id="errReset">처음부터 다시 하기</button></div></div>
 <script>
-const GRADE=6,GAME='quiz-memory',KEY='quiz-memory-v1',TITLE='기억력 짝꿍 카드',EMOJI='🃏';
+const GRADE=6,GAME='quiz-memory',KEY='quiz-memory-v1',TITLE='짝꿍 타일 팡',EMOJI='🃏';
 const DATA=[["3/4 ÷ 3", "1/4"], ["2.4 ÷ 0.6", "4"], ["0.35", "35%"], ["2:3=4:□", "6"], ["원주", "지름×원주율"], ["원의 넓이", "반지름×반지름×원주율"], ["각뿔의 밑면", "1개"], ["자전", "낮과 밤"], ["공전", "계절별 별자리 변화"], ["산소", "타는 것을 도움"], ["이산화 탄소", "석회수를 뿌옇게"], ["심장", "혈액 순환"], ["국회", "입법"], ["법원", "사법"], ["직육면체 부피", "가로×세로×높이"], ["1m³", "1000000cm³"], ["3/4", "75%"], ["원뿔의 꼭짓점", "1개"], ["상현달", "오른쪽 반원"], ["분해자", "곰팡이·세균"], ["전자석", "전류가 흐를 때만"], ["3·1 운동", "1919년"], ["정부", "행정"], ["논설문", "주장+근거"]];
 </script>
 <script>
@@ -138,33 +139,47 @@ function finish(win,score,stars,msg){if(win){S.end=Date.now();S.wins++;markDone(
   const md=h('div','modal',`<div class="panel popin"><div style="font-size:70px">${win?'🏆':'💦'}</div><h2 style="font-size:32px;margin:6px 0;color:${win?'var(--good)':'var(--bad)'}">${win?'성공!':'아쉬워요!'}</h2>${win?`<div class="stars">${'⭐'.repeat(stars)}${'☆'.repeat(3-stars)}</div>`:''}<p style="font-size:20px">${msg||''}<br>점수 <b>${score}</b>점 · 최고 ${S.best}점</p>${win?'<p class="muted">완료 기록이 저장되었어요! 🎉</p>':''}<div class="row"><button class="btn" id="again">🔁 다시 하기</button><a class="btn ghost" href="index.html" style="text-decoration:none">🏠 방탈출 모음집</a></div></div>`);
   document.body.appendChild(md);md.querySelector('#again').onclick=()=>{md.remove();start()}}
 </script>
+<script src="fx/neo-kit.js?v=2"></script>
 <script>
 
-
-const PAIRS=L(6,8,10),PREVIEW=L(4000,2000,0),TLIM=LV==='easy'?0:Math.round(L(0,200,140)*GS);
+/* ===== 짝꿍 타일 ===== 겹겹이 쌓인 타일에서 문제와 답을 짝지어 없애요 */
+const PAIRS=L([9,9,12],[9,12,15],[12,15,15]),TRAY=L(7,7,6),HINT=L(4,3,2);
+const LAY={9:[[4,3],[3,2]],12:[[5,3],[4,2],[1,1]],15:[[6,3],[5,2],[2,1]]};
 let G=null;
 function stop(){if(!G)return;G.over=true;clearInterval(G.tm)}
-function start(){stop();intro('뒤집힌 카드 두 장을 골라 <b>서로 짝이 되는 카드</b>를 찾아요. 문제 카드와 답 카드, 낱말과 뜻이 짝이에요!',[`짝 ${PAIRS}쌍 · 노란 카드와 파란 카드가 한 짝이에요`,PREVIEW?`시작하면 ${PREVIEW/1000}초 동안 모든 카드를 보여 줘요`:'미리 보기 없이 바로 시작해요',TLIM?`제한 시간 ${TLIM}초 안에 모두 찾아요`:'시간 제한이 없어요. 천천히 찾아요','적게 뒤집을수록 별을 많이 받아요','연속으로 짝을 찾으면 보너스 점수!'],play)}
-function play(){const ps=shuffle(DATA).slice(0,PAIRS);const cards=shuffle(ps.flatMap((p,i)=>[{t:p[0],k:i,s:0},{t:p[1],k:i,s:1}]));
-  G={cards,open:[],moves:0,found:0,lock:true,left:TLIM,over:false};const a=$('#app');a.innerHTML='';
-  a.appendChild(h('div','legend',`<span style="background:#fff7e6"></span>문제·낱말 카드 <span style="background:#e6f4ff"></span>답·뜻 카드 — 노랑 1장 + 파랑 1장이 한 짝`));
-  const bd=h('div','board');a.appendChild(bd);const fit=()=>{if(!bd.isConnected){removeEventListener('resize',fit);return}const W=bd.clientWidth,H=innerHeight-bd.getBoundingClientRect().top-scrollY-14,n=cards.length;let best=4,bv=0;for(let c=3;c<=10;c++){const rr=Math.ceil(n/c);if(c*rr-n>=c)continue;const v=Math.min(W/c,(H/rr)*1.25)-(n%c?12:0);if(v>bv){bv=v;best=c}}bd.style.setProperty('--c',best);bd.style.height=Math.max(260,H)+'px'};addEventListener('resize',fit);requestAnimationFrame(fit);
-  cards.forEach((c,i)=>{const len=[...c.t].length;const el=h('div','card',`<div class="in"><div class="f">❓</div><div class="b s${c.s}" style="--fs:${len>12?15:len>7?18:len>3?24:34}px">${esc(c.t)}</div></div>`);el.onclick=()=>flip(i);c.el=el;bd.appendChild(el)});
-  upHud();
-  if(PREVIEW){cards.forEach(c=>c.el.classList.add('up'));setTimeout(()=>{if(G.over)return;cards.forEach(c=>c.el.classList.remove('up'));go()},T(PREVIEW))}else go()}
-function go(){G.lock=false;if(TLIM)G.tm=setInterval(()=>{if(G.over)return;G.left--;if(G.left<=10&&G.left>0)SND.tick();upHud();if(G.left<=0){stop();finish(false,G.found*30,0,'시간이 다 됐어요. 다시 도전해 봐요!')}},T(1000))}
-function upHud(){hud(`<span class="chip">🃏 ${G.found}/${PAIRS}</span> <span class="chip">👆 ${G.moves}번</span>${TLIM?` <span class="chip">⏱ ${G.left}</span>`:''}`)}
-function flip(i){const c=G.cards[i];if(G.lock||G.over||c.got||G.open.includes(c))return;c.el.classList.add('up');SND.pop();speak(c.t);G.open.push(c);
-  if(G.open.length<2)return;G.moves++;const [x,y]=G.open;G.open=[];
-  if(x.k===y.k&&x.s!==y.s){x.got=y.got=true;G.found++;G.streak=(G.streak||0)+1;G.bonus=(G.bonus||0)+(G.streak-1)*10;setTimeout(()=>{x.el.classList.add('got');y.el.classList.add('got');SND.good()},250);upHud();
-    if(G.found===PAIRS){stop();const st=G.moves<=PAIRS*1.5?3:G.moves<=PAIRS*2.2?2:1;const score=Math.max(0,PAIRS*30-(G.moves-PAIRS)*5)+(TLIM?G.left:0)+(G.bonus||0);setTimeout(()=>finish(true,score,st,`${G.moves}번 만에 짝 ${PAIRS}쌍을 모두 찾았어요!`),T(700))}}
-  else{G.streak=0;G.lock=true;upHud();setTimeout(()=>{x.el.classList.add('miss');y.el.classList.add('miss');SND.bad()},300);setTimeout(()=>{[x,y].forEach(c=>c.el.classList.remove('up','miss'));G.lock=false},T(1200))}}
+function start(){stop();document.body.classList.remove('mt');intro('겹겹이 쌓인 타일에서 <b>문제와 답</b>을 짝지어 팡! 모두 없애면 성공이에요.',['밝은 타일을 누르면 <b>아래 보관함</b>으로 내려와요',`보관함에 <b>짝이 모이면 팡!</b> 하고 사라져요`,`보관함 ${TRAY}칸이 꽉 차면 끝! 짝을 먼저 생각하고 골라요`,'어두운 타일은 위에 덮인 타일을 치워야 누를 수 있어요','빠르게 이어 맞추면 <b>콤보 점수</b>!',`도구: 💡 짝 찾기 ${HINT}번 · ↩️ 되돌리기 2번 · 🔀 섞기 1번`],play)}
+function play(){document.body.classList.add('mt');G={st:0,score:0,hint:HINT,undo:2,shuf:1,rv:1,mx:0,pool:shuffle(DATA),over:false,cb:0};stage()}
+function build(n){const L2=LAY[n],mx=L2[0][0],my=L2[0][1],P=[];L2.forEach(([c,r],z)=>{for(let y=0;y<r;y++)for(let x=0;x<c;x++)P.push({x:x+(mx-c)/2,y:y+(my-r)/2-z*.06,z})});return{P,mx,my}}
+const over=(a,b)=>b.z>a.z&&Math.abs(a.x-b.x)<.97&&Math.abs(a.y-b.y)<.95;
+function solvable(T){/* 똑똑하게 풀면 보관함 안에서 풀리는지 */let on=T.slice(),tr=[],g=0;while(on.length&&g++<200){const fr=on.filter(a=>!on.some(b=>b!==a&&over(a,b)));let t=fr.find(a=>tr.some(b=>b.k===a.k))||fr.find(a=>fr.some(b=>b!==a&&b.k===a.k));if(!t){t=fr.slice().sort((a,b)=>{const d=q=>on.filter(o=>over(q,o)).length,p=q=>{const m=on.find(o=>o!==q&&o.k===q.k);return m?d(m):0},u=q=>on.filter(o=>over(o,q)).length;return p(a)-p(b)||u(b)-u(a)})[0]}on=on.filter(x=>x!==t);const i=tr.findIndex(b=>b.k===t.k);if(i>=0)tr.splice(i,1);else tr.push(t);if(tr.length>=TRAY-1)return false}return !on.length}
+function stage(){const n=PAIRS[G.st],used=new Set(),ps=[];while(ps.length<n){if(!G.pool.length)G.pool=shuffle(DATA);const p=G.pool.pop();if(used.has(p[0])||used.has(p[1])){if(G.pool.length<1&&ps.length+4<n)break;continue}used.add(p[0]);used.add(p[1]);ps.push(p)}
+  const b=build(n);G.b=b;for(let k=0;k<400;k++){const s=shuffle(ps.flatMap((p,i)=>[{s:p[0],k:i,q:1},{s:p[1],k:i,q:0}]));b.P.forEach((p,i)=>Object.assign(p,s[i]));if(solvable(b.P))break}
+  G.T=b.P;G.tray=[];G.lock=false;G.last=0;const a=$('#app');a.innerHTML=`<div class="nkst mtb" id="mb"><div class="mtp" id="mp"></div><div class="mtt" id="mt">${'<i></i>'.repeat(TRAY)}</div><div class="mtl"><button id="bH">💡<b></b></button><button id="bU">↩️<b></b></button><button id="bS">🔀<b></b></button></div><div class="mtc" id="mc"></div></div>`;
+  G.T.forEach((t,i)=>{const e=h('button','tl '+(t.q?'q':'a'),`<span>${esc(t.s)}</span>`);t.el=e;e.style.animationDelay=(t.z*.18+i*.012)+'s';e.onclick=()=>take(t);$('#mp').appendChild(e)});
+  $('#bH').onclick=hint;$('#bU').onclick=undo;$('#bS').onclick=mix;lay();up();if(!FAST){NK.shout(G.st+1+'단계',`짝 ${n}쌍`,'blue')}NK.s.swoosh()}
+function lay(){if(!G||!$('#mp'))return;const W=$('#mb').clientWidth,H=$('#mb').clientHeight,tr=Math.min(104,H*.18),bw=Math.min(W*.965/G.b.mx,190),bh=Math.min((H-tr-74)/(G.b.my+.12),bw*.86);const w=Math.min(bw,bh*1.6);G.w=w;G.hh=bh;const ox=(W-w*G.b.mx)/2,oy=58+(H-tr-74-bh*G.b.my)/2+4;G.T.forEach(t=>{if(t.gone)return;const e=t.el;e.style.setProperty('--fs',Math.min(bh*.44,w*.92/Math.max(2,Math.min(t.s.length,t.s.length>7?Math.ceil(t.s.length/2)+1:9))/.62)+'px');if(t.in)return;e.style.width=w-5+'px';e.style.height=bh-7+'px';e.style.left=ox+t.x*w+'px';e.style.top=oy+t.y*bh+'px';e.style.zIndex=10+t.z*20+Math.round(t.y*2)});const m=$('#mt');m.style.height=tr+'px';slots();shade()}
+function slots(){const m=$('#mt').getBoundingClientRect(),p=$('#mp').getBoundingClientRect(),c=m.width/TRAY;G.tray.forEach((t,i)=>{const e=t.el;e.style.width=c-10+'px';e.style.height=m.height-18+'px';e.style.left=m.left-p.left+i*c+5+'px';e.style.top=m.top-p.top+7+'px';e.style.zIndex=90;e.style.setProperty('--fs',Math.min(m.height*.4,(c-14)/Math.max(2,t.s.length>5?Math.ceil(t.s.length/2)+1:t.s.length)/.6)+'px')})}
+const free=t=>!t.in&&!t.gone&&!G.T.some(o=>!o.in&&!o.gone&&over(t,o));
+function shade(){G.T.forEach(t=>{if(!t.in&&!t.gone)t.el.classList.toggle('dim',!free(t))})}
+function up(){const l=G.T.filter(t=>!t.gone).length/2;hud(`<span class="chip">🀄 ${G.st+1}/${PAIRS.length}단계</span> <span class="chip">남은 짝 ${l}</span> <span class="chip">⭐ ${G.score}</span>`);$('#bH b').textContent=G.hint;$('#bU b').textContent=G.undo;$('#bS b').textContent=G.shuf;$('#mt').classList.toggle('dng',G.tray.length>=TRAY-2)}
+function take(t){if(G.lock||G.over)return;if(!free(t)){t.el.classList.remove('nope');void t.el.offsetWidth;t.el.classList.add('nope');NK.s.bad();return}
+  G.T.forEach(o=>o.el.classList.remove('hint'));t.in=1;t.el.classList.add('fly');const m=G.tray.find(o=>o.k===t.k);const i=m?G.tray.indexOf(m)+1:G.tray.length;G.tray.splice(i,0,t);slots();shade();NK.s.tap();speak(t.s);
+  if(m){G.lock=true;const now=performance.now();G.cb=now-G.last<L(9000,7000,5500)?G.cb+1:1;G.last=now;G.mx=Math.max(G.mx,G.cb);const pt=20+G.cb*10;G.score+=pt;setTimeout(()=>{const r=t.el.getBoundingClientRect(),q=m.el.getBoundingClientRect(),x=(r.left+r.right+q.left+q.right)/4,y=r.top+r.height/2;[t,m].forEach(o=>{o.gone=1;o.el.classList.add('pop')});if(window.NEO)NEO.burst(x,y,18+Math.min(12,G.cb*2),190);NK.s.good(G.cb);NK.s.pop();NK.buzz(20);floatTxt(x,y-10,'+'+pt,'#ffe04a');if(G.cb>1){const c=$('#mc');c.textContent=G.cb+'콤보!';c.className='mtc';void c.offsetWidth;c.className='mtc on'}
+      G.tray=G.tray.filter(o=>o!==t&&o!==m);setTimeout(()=>{[t,m].forEach(o=>o.el.remove())},300);G.lock=false;slots();up();if(!G.T.some(o=>!o.gone))clearS()},T(230))}
+  else if(G.tray.length>=TRAY){G.lock=true;setTimeout(full,T(450))}up()}
+function full(){NK.s.boom();$('#mt').classList.add('bang');NK.buzz(150);if(G.rv>0){G.rv--;const md=h('div','modal',`<div class="panel popin nkres"><div style="font-size:54px">😱</div><h2 style="margin:0">보관함이 꽉 찼어요!</h2><p>딱 한 번, 타일 3개를 다시 올려 줄게요.</p><div class="row"><button class="btn" id="rv">🎈 이어서 하기</button><button class="btn ghost" id="gv">그만하기</button></div></div>`);document.body.appendChild(md);md.querySelector('#rv').onclick=()=>{md.remove();$('#mt').classList.remove('bang');for(let i=0;i<3;i++)back(G.tray[G.tray.length-1]);G.lock=false;lay();up();NK.s.level()};md.querySelector('#gv').onclick=()=>{md.remove();lose()}}else lose()}
+function lose(){stop();document.body.classList.remove('mt');const wr=[];G.tray.forEach(t=>{const p=G.T.find(o=>o.k===t.k&&o!==t);if(p&&wr.length<5)wr.push(t.q?[t.s,p.s]:[p.s,t.s])});window.__WR=wr;const l=G.T.filter(t=>!t.gone).length/2;finish(false,G.score,0,`${G.st+1}단계에서 짝 ${l}쌍이 남았어요. 거의 다 왔는데… 한 판 더?`)}
+function back(t){if(!t)return;t.in=0;t.el.classList.remove('fly');G.tray=G.tray.filter(o=>o!==t)}
+function undo(){if(G.lock||G.undo<1||!G.tray.length)return;G.undo--;back(G.tray[G.tray.length-1]);lay();up();NK.s.swoosh()}
+function mix(){if(G.lock||G.shuf<1)return;const on=G.T.filter(t=>!t.in&&!t.gone);if(on.length<3)return;G.shuf--;const D=on.map(t=>({s:t.s,k:t.k,q:t.q}));let ok=false;for(let k=0;k<200&&!ok;k++){const s=shuffle(D);on.forEach((t,i)=>Object.assign(t,s[i]));ok=G.tray.every(r=>on.some(o=>o.k===r.k&&free(o)))}on.forEach(t=>{t.el.className='tl '+(t.q?'q':'a')+' spin';t.el.querySelector('span').textContent=t.s;setTimeout(()=>t.el.classList.remove('spin'),500)});lay();up();NK.s.level()}
+function hint(){if(G.lock||G.hint<1)return;const on=G.T.filter(free);let p=null;for(const t of on){if(G.tray.some(r=>r.k===t.k)){p=[t];break}}if(!p)for(const t of on){const m=on.find(o=>o!==t&&o.k===t.k);if(m){p=[t,m];break}}if(!p){floatTxt(innerWidth/2,innerHeight*.4,'지금 보이는 짝이 없어요. 위 타일을 치워요','#fff');return}G.hint--;p.forEach(t=>t.el.classList.add('hint'));up();NK.s.gem(5)}
+function clearS(){G.lock=true;const b=50+(TRAY-G.tray.length)*5;G.score+=b;NK.s.win();if(window.NEO)for(let i=0;i<4;i++)setTimeout(()=>NEO.burst(innerWidth*NK.rr(.2,.8),innerHeight*NK.rr(.2,.6),26,260),i*160);G.st++;if(G.st>=PAIRS.length){stop();setTimeout(()=>{document.body.classList.remove('mt');finish(true,G.score,G.rv&&G.hint>=HINT-1?3:G.rv?2:1,`최고 콤보 <b>${G.mx}</b>! 쌓인 타일을 모두 없앴어요!`)},T(1100));return}NK.shout('깨끗하게 클리어!','다음 단계는 더 높이 쌓여요');setTimeout(stage,T(1500))}
+addEventListener('resize',()=>{if(G&&!G.over)lay()});
 start();
-
 
 </script>
 <script src="e3d.js"></script>
 <script src="coin.js"></script>
-<script src="fx/neo-arcade.js?v=3"></script>
+<script src="fx/neo-arcade.js?v=4"></script>
 </body>
 </html>
