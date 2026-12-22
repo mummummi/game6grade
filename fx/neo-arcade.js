@@ -14,7 +14,7 @@ body{background:${dark?'#12142a':'#eaf3ff'}!important}
 @keyframes nkb{from{transform:scale(1.01)}to{transform:scale(1.1) translate(-1.4%,-1.2%)}}
 .hud,.top:not(.wrap .top){${dark?'background:#0d1020d9!important;border-bottom:0!important;box-shadow:0 4px 18px #0006':'background:#ffffffe6!important;border-bottom:0!important;box-shadow:0 4px 16px #2a3a6630'}}
 .chip{border:0!important;font-size:18px}
-.btn{border-radius:18px!important;font-weight:400}
+.btn{border-radius:18px!important;font-weight:400;font-family:Jua,'Gowun Dodum',sans-serif!important}
 /* 표지 */
 .ncov .wrap{max-width:1200px!important}
 .ncv{position:relative;max-width:860px!important;width:100%;min-height:calc(100vh - 90px);margin:0 auto!important;padding:14px 16px 26px!important;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;text-align:center;background:none!important;border:0!important;box-shadow:none!important;animation:none!important;color:#fff!important}

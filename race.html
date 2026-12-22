@@ -445,9 +445,9 @@ const GAMEDEF={
     const g=c.createLinearGradient(0,hz,0,hz+H*.12);g.addColorStop(0,T.fog);g.addColorStop(1,T.fog+'00');c.fillStyle=g;c.fillRect(0,hz-1,W,H*.12);
     /* 세워진 것: 멀리부터 */
     const L2=[];for(let k=Math.floor(me/7);k<me/7+9;k++){const p=k*7+3;if(p<=me-1)continue;const h1=((k*7919)%97)/97;L2.push({z:p-me,k:0,sd:k%2?1:-1,x:(1.45+h1*1.1),im:IMG[`d${T.row}_${(k*3)%5}`],sz:.2+h1*.2})}
-    if(RC.len>me-1&&RC.len-me<60)L2.push({z:RC.len-me,k:2});
-    for(let i=1;i<4;i++){const z=(r.pos[i]-me)*.55;if(z>-1.6&&z<58)L2.push({z:z+.001*i,k:1,i})}
-    L2.push({z:0,k:1,i:0});L2.sort((a,b)=>b.z-a.z);
+    if(RC.len>me-5&&RC.len-me<56)L2.push({z:RC.len-me+4.7,k:2});
+    for(let i=1;i<4;i++){const z=(r.pos[i]-me)*.55+4.7;if(z>-.6&&z<58)L2.push({z:z+.001*i,k:1,i})}
+    L2.push({z:4.65,k:1,i:0});L2.sort((a,b)=>b.z-a.z);
     for(const o of L2){const p=this.proj(o.z),al=Math.min(1,(60-o.z)/14);c.globalAlpha=Math.max(0,al);
       if(o.k===0){const im=o.im;if(!im.complete||!im.naturalWidth)continue;const hh=H*o.sz*p.s*1.9,ww=hh*im.naturalWidth/im.naturalHeight,x=p.x+o.sd*o.x*W*.42*p.s;c.drawImage(im,x-ww/2,p.y-hh*.96,ww,hh)}
       else if(o.k===2){const w=W*.47*p.s,hh=H*.62*p.s,t=hh*.3,n=12,q=w*2/n;c.fillStyle='#2b2f55';c.fillRect(p.x-w-8*p.s,p.y-hh,16*p.s,hh);c.fillRect(p.x+w-8*p.s,p.y-hh,16*p.s,hh);for(let a=0;a<n;a++)for(let b=0;b<3;b++){c.fillStyle=(a+b)%2?'#111':'#fff';c.fillRect(p.x-w+a*q,p.y-hh+b*t/3,q+1,t/3+1)}}
@@ -460,11 +460,11 @@ const GAMEDEF={
       const rank=[0,1,2,3].sort((a,b)=>r.pos[b]-r.pos[a]).indexOf(0)+1,rk=r.fin.includes(0)?r.fin.indexOf(0)+1:rank;const e=$('#rpos');if(e.dataset.r!==''+rk){e.dataset.r=rk;e.innerHTML=`<b>${rk}</b>등`;e.classList.remove('bmp');void e.offsetWidth;e.classList.add('bmp')}
       $('#rleft').textContent=`${Math.max(0,Math.ceil(RC.len-me))}m`;$('#spd').textContent=Math.round(r.v[0]*12);$('#bst').style.width=Math.min(100,r.boost*6)+'%'}},
   drawCar(i,p,dt){const c=this.cx,W=this.cv.width,H=this.cv.height,r=this.r,im=IMG['car'+this.ci[i]];if(!im.complete||!im.naturalWidth)return;
-    const s=i?p.s:.8,ww=W*.2*s*(i?1.12:1),hh=ww*im.naturalHeight/im.naturalWidth,x=i?p.x+r.lx[i]*W*.42*p.s:W/2+r.lx[0]*W*.1,y=(i?p.y:H*.735)+(r.v[i]?Math.sin(performance.now()*.03+i)*1.6*s:0);
+    const s=i?p.s:.8,ww=W*.2*s*(i?1.41:1),hh=ww*im.naturalHeight/im.naturalWidth,x=i?p.x+r.lx[i]*W*.42*p.s:W/2+r.lx[0]*W*.1,y=(i?p.y:H*.735)+(r.v[i]?Math.sin(performance.now()*.03+i)*1.6*s:0);
     if(i&&p.s>1.25)return;c.save();c.translate(x,y);c.fillStyle='#0005';c.beginPath();c.ellipse(0,-hh*.03,ww*.5,hh*.09,0,0,6.3);c.fill();
     if(!i){if(r.boost>2){for(const d of [-.2,.2]){const l=hh*(.35+Math.random()*.3)*Math.min(1.5,r.boost/8);const g=c.createLinearGradient(0,-hh*.2,0,l*.8);g.addColorStop(0,'#fff');g.addColorStop(.3,'#6cf');g.addColorStop(1,'#36f0');c.fillStyle=g;c.beginPath();c.moveTo(ww*d-ww*.08,-hh*.2);c.lineTo(ww*d+ww*.08,-hh*.2);c.lineTo(ww*d,l);c.fill()}}
       if(r.stun>0)c.rotate(Math.sin(r.time*14)*.22);else c.rotate(this.cam.bend*.07)}
-    c.drawImage(im,-ww/2,-hh,ww,hh);if(i&&p.s>.16){c.font=`${Math.max(12,Math.round(24*p.s+6))}px Jua,sans-serif`;c.textAlign='center';c.lineWidth=4;c.strokeStyle='#1b1f4a';c.fillStyle='#fff';c.strokeText(this.names[i],0,-hh-5);c.fillText(this.names[i],0,-hh-5)}
+    c.drawImage(im,-ww/2,-hh,ww,hh);if(i&&p.s>.16){c.font=`${Math.max(12,Math.round(26*p.s+8))}px Jua,sans-serif`;c.textAlign='center';c.lineWidth=4;c.strokeStyle='#1b1f4a';c.fillStyle='#fff';c.strokeText(this.names[i],0,-hh-5);c.fillText(this.names[i],0,-hh-5)}
     if(!i&&r.stun>0){c.font=`${Math.round(hh*.4)}px sans-serif`;c.textAlign='center';c.fillText('💫',0,-hh*1.02)}c.restore()},
   meFinish(){const r=this.r;r.myT=r.time;$('#ch').innerHTML='';$('#qq').innerHTML=`🏁 결승선 통과! <b>${r.fin.indexOf(0)+1}등</b>`;SND.win();banner(`🏁 ${r.fin.indexOf(0)+1}등!`)},
   endRace(){const r=this.r;r.done=true;cancelAnimationFrame(this.raf);const c=this.cup;r.fin.forEach((p,rk)=>c.pts[p]+=RC.pts[rk]);const my=r.fin.indexOf(0)+1;const pic=p=>`<img src="art3d/race2/car${this.ci[p]}.webp" alt="" style="height:34px;vertical-align:middle">`;
@@ -492,6 +492,6 @@ GAMEDEF.boot();
 </script>
 <script src="e3d.js"></script>
 <script src="coin.js"></script>
-<script src="fx/neo-arcade.js?v=2"></script>
+<script src="fx/neo-arcade.js?v=3"></script>
 </body>
 </html>
