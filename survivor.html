@@ -350,6 +350,7 @@ function keypad(onSubmit,opts){opts=opts||{};const box=h('div','kpwrap');const d
 let S;
 </script>
 <script src="fx/neo-kit.js?v=2"></script>
+<script src="quest/qb_ko.js"></script><script src="quest/qb_facts.js"></script><script src="quest/qb_etc.js"></script><script src="quest/qbank.js"></script><script src="quest/qb_plus.js?v=1"></script><script src="subjects.js?v=1"></script>
 <script>
 /* ── 몬스터 서바이벌 ── 움직이기만 하면 공격은 자동! 레벨이 오르면 문제를 풀고 새 기술을 골라요 */
 const WPN={star:{n:'마법 별',i:'i0',c:'#7fc4ff',t:l=>`가까운 적에게 별을 ${1+(l>>1)}개 쏴요`},orb:{n:'회전 방패',i:'s1',c:'#59c8ff',t:l=>`별 방패 ${l+1}개가 내 둘레를 빙글빙글`},zap:{n:'번개',i:'s2',c:'#ffd83d',t:l=>`하늘에서 번개 ${l+1}줄기`},ice:{n:'얼음 폭발',i:'s3',c:'#9be4ff',t:l=>`둘레의 적을 얼려요 (범위 ${l})`},boom:{n:'부메랑',i:'s4',c:'#e0a05a',t:l=>`적을 뚫고 돌아오는 부메랑 ${1+(l>>1)}개`},fire:{n:'불덩이',i:'s0',c:'#ff7a2f',t:l=>`몰려 있는 곳에 쾅! (${1+(l>2?1:0)}발)`}},
@@ -364,7 +365,8 @@ const GAMEDEF={
     $('#hudX').innerHTML=S.best?`<span class="chip">🏆 최고 ${this.tm(S.best)}</span>`:'';
     $('#app').innerHTML=`<div class="intro"><h1>몬스터 서바이벌</h1><p>몰려오는 몬스터 떼에서 살아남아라! 공격은 <b>자동</b>, 나는 <b>움직이기</b>만 하면 돼요.</p>
     <div class="rules">🕹️ 화면 <b>아무 데나 누르고 끌면</b> 그쪽으로 움직여요. (키보드는 화살표나 WASD)<br>💎 몬스터가 떨어뜨린 <b>보석</b>을 모으면 레벨이 올라요.<br>🧠 레벨이 오르면 문제! <b>맞히면 기술 카드 3장</b> 중에 골라요. 틀리면 카드가 1장만 나와요.<br>⬆️ 같은 기술을 계속 고르면 점점 강해져요. 5단계에서 한 번 더 고르면 <b>각성</b>!<br>👑 ${this.tm(DUR)}을 버티고 <b>마지막 보스</b>를 물리치면 성공, 그 뒤엔 무한 도전!</div>
-    <button class="btn" id="go">⚔️ 살아남기 시작!</button></div>`;$('#go').onclick=()=>this.start()},
+    <div id="sbj"></div>
+    <button class="btn" id="go">⚔️ 살아남기 시작!</button></div>`;ASK.ui($('#sbj'));$('#go').onclick=()=>this.start()},
   tm(s){s=Math.floor(s);return `${s/60|0}:${String(s%60).padStart(2,'0')}`},
   start(){S.plays++;save();NK.im('grass');Object.keys(EN).concat('dragon').forEach(n=>NK.im(n,'art3d/def2/'+n+'.webp'));for(let i=0;i<10;i++)NK.im('s'+i);['h0','h1','h2','b0','b1','b2','i5','i6','i7'].forEach(n=>NK.im(n));
     const g=this.g={x:0,y:0,vx:0,vy:0,face:1,hp:100,mh:100,inv:0,lv:1,xp:0,nx:4,w:{star:1},cd:{},p:{},e:[],b:[],eb:[],gem:[],it:[],bm:[],t:0,sp:0,k:0,ok:0,bad:0,cb:0,over:false,bs:0,boss:null,ang:0,zp:[],nid:1,gc:0,gt:0,clr:false,pend:0};
@@ -424,7 +426,7 @@ const GAMEDEF={
   level(){const g=this.g;g.pz=1;this.j=null;NK.s.level();const[X,Y]=this.s(g.x,g.y-20);this.st.ring(X,Y,180,'#ffe04a',20,.6);this.st.burst(X,Y,26,['#ffe04a','#fff'],330,{k:1});
     const go=ok=>{if(ok){g.ok++;g.cb++}else{g.bad++;g.cb=0}const up=ok&&g.cb%3===0?1:0,o=this.opts().slice(0,ok?3:1);if(!o.length){g.hp=g.mh;g.pz=0;return}if(AUTO){this.take(o.sort((a,b)=>(b.w||0)-(a.w||0)||b.l-a.l)[0],up);g.pz=0;return}
       const md=h('div','modal',`<div class="panel popin nkres"><h2 style="margin:0">${ok?up?'🔥 3연속 정답! 2단계씩 올라요':'기술을 골라요':'아쉬워요! 이번엔 카드 1장'}</h2><div class="pks sk">${o.map(x=>`<button>${this.card(x,up)}</button>`).join('')}</div></div>`);document.body.appendChild(md);md.querySelectorAll('.pks button').forEach((b,i)=>b.onclick=()=>{md.remove();this.take(o[i],up);NK.s.merge(3);g.inv=1;g.pz=0})};
-    if(AUTO){go(Math.random()<this.acc);return}setTimeout(()=>NK.quiz({Q:NK.math(4),title:`⬆️ 레벨 ${g.lv}! ${g.cb?`🔥 ${g.cb}연속`:'맞히면 기술 카드 3장'}`,combo:g.cb},go),380)},
+    if(AUTO){go(Math.random()<this.acc);return}setTimeout(()=>NK.quiz({Q:ASK.next(),title:`⬆️ 레벨 ${g.lv}! ${g.cb?`🔥 ${g.cb}연속`:'맞히면 기술 카드 3장'}`,combo:g.cb},go),380)},
   chest(){const g=this.g;NK.s.level();const got=[];for(let i=0;i<3;i++){const o=this.opts()[0];if(o){got.push(this.card(o,0));this.take(o,0)}}g.hp=Math.min(g.mh,g.hp+30);if(AUTO)return;g.pz=1;this.j=null;const md=h('div','modal nwin',`<div class="panel popin nkres"><img src="art/nk/i7.webp" alt="" style="height:110px"><h2 style="margin:0">보물 상자! 모두 받아요</h2><div class="pks sk">${got.map((c,i)=>`<button style="animation:popin .4s ${.25+i*.25}s both">${c}</button>`).join('')}</div><div class="row" style="margin-top:14px"><button class="btn" id="ok1">좋아요!</button></div></div>`);document.body.appendChild(md);md.querySelector('#ok1').onclick=()=>{md.remove();g.inv=1;g.pz=0}},
   stat(){const g=this.g;return `<table><tr><td>⏱️ 버틴 시간</td><td><b>${this.tm(g.t)}</b></td></tr><tr><td>💀 물리친 몬스터</td><td><b>${g.k}</b></td></tr><tr><td>🧠 맞힌 문제</td><td><b>${g.ok}</b> / ${g.ok+g.bad}</td></tr></table>`},
   rec(){const g=this.g,n=g.t>S.best;if(n)S.best=Math.floor(g.t);if(g.k>S.bk)S.bk=g.k;save();return n},

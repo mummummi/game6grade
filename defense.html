@@ -364,6 +364,7 @@ function keypad(onSubmit,opts){opts=opts||{};const box=h('div','kpwrap');const d
 let S;
 </script>
 <script src="fx/neo-kit.js?v=2"></script>
+<script src="quest/qb_ko.js"></script><script src="quest/qb_facts.js"></script><script src="quest/qb_etc.js"></script><script src="quest/qbank.js"></script><script src="quest/qb_plus.js?v=1"></script><script src="subjects.js?v=1"></script>
 <script>
 
 /* ── 계산 디펜스 v3 · 합치기 랜덤 디펜스 ──
@@ -382,7 +383,8 @@ const GAMEDEF={
     $('#hudX').innerHTML=S.bw?`<span class="chip">🏆 최고 ${S.bw}웨이브</span>`:'';
     $('#app').innerHTML=`<div class="intro"><h1>계산 디펜스</h1><p>정답을 맞히면 <b>유닛 소환!</b> 같은 유닛끼리 합쳐서 최강 군단을 만들어요.</p>
     <div class="rules">🎁 문제를 맞힐 때마다 동물 마법사가 <b>무작위로 소환</b>돼요. 3번 이어 맞히면 2단계, 6번이면 3단계!<br>✨ <b>같은 유닛 · 같은 별</b> 둘을 끌어서 합치면 별이 하나 오른 <b>새로운 유닛</b>이 나와요. (눌러서 고른 뒤 눌러도 돼요)<br>☄️ 적을 물리치면 <b>필살기</b>가 차올라요. 가득 차면 톡!<br>👑 5웨이브마다 <b>보스</b>가 나타나요. ${GOAL}웨이브를 막으면 성공, 그 뒤엔 <b>무한 도전</b>!</div>
-    <button class="btn" id="go">⚔️ 시작하기</button></div>`;$('#go').onclick=()=>this.start()},
+    <div id="sbj"></div>
+    <button class="btn" id="go">⚔️ 시작하기</button></div>`;ASK.ui($('#sbj'));$('#go').onclick=()=>this.start()},
   start(){S.plays++;save();document.body.classList.add('nkplay');U.forEach(u=>NK.im(u.id));MO.flat().concat(BOSS,['bat','dragon','castle']).forEach(n=>NK.im(n,n[0]==='b'&&n.length===2?0:'art3d/def2/'+n+'.webp'));NK.im('grass');
     const g=this.g={u:Array(15).fill(null),m:[],b:[],w:0,hp:HP0,q:0,spT:0,ph:'gap',gap:2.2,atk:1,spd:1,crit:.06,slowAll:1,ult:0,score:0,combo:0,ok:0,bad:0,kills:0,dps:0,dmgT:0,over:false,big:1,cleared:false,fz:0};
     $('#hudX').innerHTML='';
@@ -401,7 +403,7 @@ const GAMEDEF={
   summon(t,at){const g=this.g,E=[];g.u.forEach((u,i)=>{if(!u)E.push(i)});if(!E.length){g.atk*=1.06;this.st.text(this.sx(VW/2),this.sy(300),'자리가 꽉! 전체 공격력 +6%','#ffe04a',30,{l:1.2});NK.s.level();return}
     const i=at!=null?at:NK.pick(E),k=NK.ri(0,4);g.u[i]={k,t:t||1,cd:Math.random()*.5,pop:1,re:0,st:0};const x=this.sx(CX(i)),y=this.sy(CY(i));this.st.ring(x,y,70*this.k,U[k].c,10);this.st.burst(x,y,t>1?26:14,[U[k].c,'#fff','#ffe04a'],t>1?300:210,{k:t>1?1:0});if(t>1)this.st.text(x,y-20,'★'.repeat(t),'#ffe04a',30);NK.s.pop()},
   merge(i,j){const g=this.g,t=g.u[i].t+1;g.u[i]=null;g.u[j]=null;const x=this.sx(CX(j)),y=this.sy(CY(j));this.summon(t,j);g.score+=t*50;this.st.text(x,y-34*this.k,t>=5?'초강력!':t>=4?'대단해!':'합체!',t>=4?'#ff9be0':'#fff',26+t*4,{l:1});this.st.ring(x,y,(80+t*18)*this.k,'#fff',14,.5);if(t>=4){this.st.shake(6+t);this.st.flash('#fff',.25);NK.shout('★'.repeat(t),U[g.u[j].k].n+' 등장!')}NK.s.merge(t);NK.buzz(25);this.hud()},
-  ask(){const g=this.g;if(g.over)return;const Q=g.Q=NK.math(4);$('#qq').innerHTML=Q.q;$('#ch').innerHTML=Q.ch.map((c,i)=>`<button class="nkb c${i+1}" data-i="${i}">${c}</button>`).join('');[...$('#ch').children].forEach((b,i)=>b.onclick=()=>this.pick(i));g.lock=false},
+  ask(){const g=this.g;if(g.over)return;const Q=g.Q=ASK.next({short:true});$('#qq').innerHTML=Q.q;$('#ch').innerHTML=Q.ch.map((c,i)=>`<button class="nkb c${i+1}" data-i="${i}">${c}</button>`).join('');[...$('#ch').children].forEach((b,i)=>b.onclick=()=>this.pick(i));g.lock=false},
   pick(i){const g=this.g;if(g.lock||g.over||!g.Q)return;g.lock=true;const ok=i===g.Q.ok,B=$('#ch').children;B[i].classList.add(ok?'ok':'no');
     if(ok){g.combo++;g.ok++;const t=g.combo%6===0?3:g.combo%3===0?2:1;g.score+=30+g.combo*5;NK.s.good(g.combo);this.summon(t);if(t>1)NK.shout(t===3?'대박 소환!':'콤보 소환!','★'.repeat(t)+' 유닛');$('#tip').textContent=g.combo%3?`${3-g.combo%3}번 더 이어 맞히면 별이 더 많은 유닛!`:'같은 유닛끼리 끌어서 합쳐 보세요'}
     else{B[g.Q.ok].classList.add('ok');g.combo=0;g.bad++;NK.s.bad();NK.buzz(70);$('#tip').textContent='초록색이 정답이에요. 다음 문제로 만회해요!'}
