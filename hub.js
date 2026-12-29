@@ -69,26 +69,28 @@ function redeem(code){const p=profile();if(!p)return{ok:false,msg:'먼저 내 �
 /* ── 학급 연결 (구글 Apps Script, 선택) ── */
 function classList(){return []}
 const normCode=c=>String(c==null?'':c).replace(/\s+/g,'').toUpperCase().slice(0,20);
-function getCfg(){const base=window.HUB_CONFIG||{};const own=LS.get('hub-cfg',{});return{url:own.url||base.url||'',cls:own.cls||''}}
+function getCfg(){const base=window.HUB_CONFIG||{};const own=LS.get('hub-cfg',{});/* 예전 공용 서버(Apps Script) 주소가 기기에 남아 있으면 새 서버로 바꿔 써요 */const ou=String(own.url||'').includes('AKfycbwEjZnHDvyn4l7WbOUnjbXC-mNEgkszk-wKOFPCiwvb4fdN-9y64i5MJvffRa_Zp_ar')?'':own.url;return{url:ou||base.url||'',cls:own.cls||''}}
 /* 예전처럼 학년 사이트에 반이 하나 박혀 있던 시절에 쓰던 기기는 그 반으로 한 번만 옮겨 줘요 */
 (function migrate(){try{if(LS.get('hub-mig2',0))return;LS.set('hub-mig2',1);const base=window.HUB_CONFIG||{};const own=LS.get('hub-cfg',{});if(own.cls)return;const p=LS.get('hub-profile',null);const old=(p&&p.cls)||base.legacy;if(p&&old)LS.set('hub-cfg',Object.assign(own,{cls:normCode(old)}))}catch(e){}})();
 function setCfg(c){LS.set('hub-cfg',Object.assign(LS.get('hub-cfg',{}),c))}
 function joinFromURL(){try{const sp=new URLSearchParams(location.search);const cq=sp.get('c');if(cq){setCfg({cls:normCode(cq)});const p=profile();if(p){p.cls=normCode(cq);saveProfile(p)}return true}const q=sp.get('join');if(!q)return false;const j=JSON.parse(decodeURIComponent(escape(atob(q.replace(/-/g,'+').replace(/_/g,'/')))));if(j&&(j.u||j.c)){setCfg({url:j.u||'',cls:normCode(j.c||'')});return true}}catch(e){}return false}
 function classLink(base,cls){return base+'?c='+encodeURIComponent(normCode(cls))}
-async function checkClass(code){const c=getCfg();code=normCode(code);if(!c.url)return{ok:false,msg:'연결 서버가 없어요.'};if(code.length<2)return{ok:false,msg:'학급 코드를 확인해 주세요.'};try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({a:'check',c:code})});const j=await r.json();if(j.ok&&j.exists)return{ok:true,code};return{ok:false,msg:'없는 학급 코드예요. 선생님께 다시 확인해 주세요.'}}catch(e){return{ok:false,msg:'인터넷 연결을 확인해 주세요.'}}}
+/* 서버 부르기: 몰리거나 잠깐 끊기면 조금 뒤 다시 보내요 (여러 번 보내도 괜찮은 요청만) */
+async function send(url,body){const safe=['push','pull','check'].includes(body.a);let err;for(let i=0;i<(safe?3:1);i++){if(i)await new Promise(r=>setTimeout(r,1200*i+Math.random()*1500));try{const r=await fetch(url,{method:'POST',body:JSON.stringify(body)});if(r.status>=500||r.status===429){err=new Error('server '+r.status);continue}return r}catch(e){err=e}}throw err}
+async function checkClass(code){const c=getCfg();code=normCode(code);if(!c.url)return{ok:false,msg:'연결 서버가 없어요.'};if(code.length<2)return{ok:false,msg:'학급 코드를 확인해 주세요.'};try{const r=await send(c.url,{a:'check',c:code});const j=await r.json();if(j.ok&&j.exists)return{ok:true,code};return{ok:false,msg:'없는 학급 코드예요. 선생님께 다시 확인해 주세요.'}}catch(e){return{ok:false,msg:'인터넷 연결을 확인해 주세요.'}}}
 async function joinClass(code){const r=await checkClass(code);if(!r.ok)return r;setCfg({cls:r.code});const p=profile();if(p){p.cls=r.code;saveProfile(p)}LS.set('hub-noclass',0);push();return r}
 function leaveClass(){setCfg({cls:''});const p=profile();if(p){delete p.cls;saveProfile(p)}}
 function joinLink(base,url,cls){const s=btoa(unescape(encodeURIComponent(JSON.stringify({u:url,c:cls})))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');return base+'?join='+s}
 function summary(){const p=profile()||{};const s=stats();const P=points();const _a=avd()||{};return{look:_a.look||null,coins:+_a.coins||0,ecoins:+_a.earned||0,pw:+_a.pw||0,name:p.name||'',num:+p.num||0,av:p.av||0,acc:p.acc||'',title:p.title||s.title,xp:s.xp,level:s.level,ndone:s.ndone,esc:s.byCat.esc,hard:s.nhard,badges:s.badges,missions:s.missions,bal:s.bal,spent:P.spent.slice(-30),collect:s.collect,total:s.total,recent:s.recent.map(r=>r.id+'@'+r.lv),grade:window.HUB_GRADE,ts:Date.now()}}
-async function push(){const c=getCfg();const p=profile();if(!c.url||!p||!c.cls)return{ok:false,off:true};try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({a:'push',c:c.cls||'class',n:+p.num,d:summary()})});return await r.json()}catch(e){return{ok:false,err:String(e)}}}
+async function push(){const c=getCfg();const p=profile();if(!c.url||!p||!c.cls)return{ok:false,off:true};try{const r=await send(c.url,{a:'push',c:c.cls||'class',n:+p.num,d:summary()});return await r.json()}catch(e){return{ok:false,err:String(e)}}}
 async function pull(){const c=getCfg();if(!c.url||!c.cls)return null;let j=null,why='';
   /* 1) POST로 가져오기 (선생님 연결 테스트가 되는 방식과 같아요) */
-  try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify({a:'pull',c:c.cls||'class'})});const t=await r.text();try{j=JSON.parse(t)}catch(e){why='POST 응답이 JSON이 아니에요'}}catch(e){why='POST '+e}
+  try{const r=await send(c.url,{a:'pull',c:c.cls||'class'});const t=await r.text();try{j=JSON.parse(t)}catch(e){why='POST 응답이 JSON이 아니에요'}}catch(e){why='POST '+e}
   /* 2) 예전 서버 코드라면 GET으로 */
-  if(!j||!j.ok){try{const r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'a=pull&c='+encodeURIComponent(c.cls||'class')+'&t='+Date.now());const t=await r.text();try{const g=JSON.parse(t);if(g&&g.ok)j=g;else if(!j)j=g}catch(e){why+=' / GET 응답이 JSON이 아니에요'}}catch(e){why+=' / GET '+e}}
+  if((!j||!j.ok)&&/script\.google/.test(c.url)){try{const r=await fetch(c.url+(c.url.includes('?')?'&':'?')+'a=pull&c='+encodeURIComponent(c.cls||'class')+'&t='+Date.now());const t=await r.text();try{const g=JSON.parse(t);if(g&&g.ok)j=g;else if(!j)j=g}catch(e){why+=' / GET 응답이 JSON이 아니에요'}}catch(e){why+=' / GET '+e}}
   if(!j)return{ok:false,msg:'서버 응답 없음 ('+why+')'};if(!j.ok)return j;
   const p=profile();if(p&&j.grants){const P=points();P.sync=+(j.grants[String(+p.num)]||0);LS.set('hub-points',P)}if(j.cfg)LS.set('hub-classcfg',j.cfg);return j}
-async function post(body){const c=getCfg();if(!c.url)return{ok:false,off:true};if(!c.cls&&!body.c)return{ok:false,off:true,msg:'학급 코드가 없어요.'};try{const r=await fetch(c.url,{method:'POST',body:JSON.stringify(Object.assign({c:c.cls||'class'},body))});return await r.json()}catch(e){return{ok:false,err:String(e)}}}
+async function post(body){const c=getCfg();if(!c.url)return{ok:false,off:true};if(!c.cls&&!body.c)return{ok:false,off:true,msg:'학급 코드가 없어요.'};try{const r=await send(c.url,Object.assign({c:c.cls||'class'},body));return await r.json()}catch(e){return{ok:false,err:String(e)}}}
 /* ── 학급 설정 기본값 ── */
 const DEF_MISSIONS=['친구 한 명을 진심으로 칭찬하기 💬','오늘 배운 것을 한 문장으로 말하기 📝','교실 바닥 쓰레기 3개 줍기 🧹','물 한 컵 마시고 스트레칭 1분 🧘','모르는 친구 도와주기 🤝','책 10쪽 읽기 📖','선생님께 질문 하나 하기 🙋','가족에게 고맙다고 말하기 💌','신발 정리하기 👟','오늘 기분을 그림으로 그리기 🎨'];
 const DEF_SHOP=[{id:'s1',e:'🎵',n:'쉬는 시간 노래 신청',cost:20},{id:'s2',e:'💺',n:'자리 바꾸기 1회',cost:30},{id:'s3',e:'🍱',n:'급식 먼저 먹기',cost:40},{id:'s4',e:'📸',n:'선생님과 기념사진',cost:50},{id:'s5',e:'🎧',n:'오늘의 DJ',cost:30},{id:'s6',e:'📝',n:'숙제 1회 면제',cost:80}];
