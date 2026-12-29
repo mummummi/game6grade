@@ -18,8 +18,8 @@ export function ctex(w, h, draw, rep) { const c = document.createElement('canvas
 /* 화질: 터치 기기(태블릿)는 기본 '부드럽게'(low) — 저장된 선택이 있으면 그걸 따라요 */
 const QK = 'esc3d2-q'; const TOUCHDEV = (() => { try { return matchMedia('(pointer:coarse)').matches; } catch (e) { return false; } })();
 let QSAVED = null; try { QSAVED = localStorage.getItem(QK); } catch (e) { }
-/* 학급·전체 순위 서버 주소 (Apps Script 웹 앱). 비어 있으면 이 기기 기록만 보여요. */
-export const RANK_URL = 'https://script.google.com/macros/s/AKfycbwEjZnHDvyn4l7WbOUnjbXC-mNEgkszk-wKOFPCiwvb4fdN-9y64i5MJvffRa_Zp_ar/exec'; /* 게임교실 학급 연결 서버 (멈뭄미) */
+/* 학급·전체 순위 서버 주소 (Supabase). 비어 있으면 이 기기 기록만 보여요. */
+export const RANK_URL = 'https://uvikvcarmmgwfpozyiuc.supabase.co/rest/v1/rpc/class_hub?apikey=sb_publishable_tDX54KOnJmTtVW1HaURZEA_5om8ZP8x'; /* 게임교실 학급 연결 서버 (멈뭄미) */
 export const LOWQ = QSAVED !== 'high'; /* 기본은 편안하게(렉 적음), 선명하게는 직접 골라야 켜져요 */
 const toLambert = m => { if (!m || !m.isMeshStandardMaterial) return m; const n = new THREE.MeshLambertMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, emissiveMap: m.emissiveMap, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, alphaMap: m.alphaMap, vertexColors: m.vertexColors, depthWrite: m.depthWrite }); n.name = m.name; n.userData = m.userData; return n; };
 export const M = (c, o = {}) => LOWQ ? new THREE.MeshLambertMaterial({ color: c, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 }) : new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .7, metalness: o.m ?? 0, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 });
@@ -250,7 +250,7 @@ export async function runGame(cfg) {
   const myPid = () => { let p = ''; try { p = localStorage.getItem('esc3d2-pid') || ''; if (!p) { p = Date.now().toString(36) + Math.random().toString(36).slice(2, 10); localStorage.setItem('esc3d2-pid', p); } } catch (e) { } return p; };
   const myName = () => { try { const n = localStorage.getItem('esc3d2-name'); if (n) return n; } catch (e) { } return ''; };
   const rankUrl = () => cfg.rankUrl || window.ESC_RANK_URL || RANK_URL;
-  async function rankCall(body) { const u = rankUrl(); if (!u) return null; try { const r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ g: cfg.id, cls: myCls(), pid: myPid() }, body)) }); return await r.json(); } catch (e) { return { ok: false, msg: String(e) }; } }
+  async function rankCall(body) { const u = rankUrl(); if (!u) return null; let er; for (let i = 0; i < 3; i++) { if (i) await new Promise(k => setTimeout(k, 1200 * i + Math.random() * 1500)); try { const r = await fetch(u, { method: 'POST', body: JSON.stringify(Object.assign({ g: cfg.id, cls: myCls(), pid: myPid() }, body)) }); if (r.status >= 500 || r.status === 429) { er = 'server ' + r.status; continue; } return await r.json(); } catch (e) { er = e; } } return { ok: false, msg: String(er) }; }
   function rankTable(P, label) { if (!P) return `<p class="small">학급 코드로 반에 들어오면 <b>우리 반 순위</b>도 볼 수 있어요.</p>`; if (!P.total) return '<p class="small">아직 기록이 없어요. 첫 번째 탈출자가 되어 보세요!</p>';
     const meLine = P.me ? `<div class="myrank">${label}에서 <b>${P.me.rank}등</b> <small>/ ${P.total}명</small></div>` : `<p class="small">아직 내 기록이 없어요. 기록 남기기를 눌러요!</p>`;
     return `${meLine}<table class="rec"><thead><tr><th>순위</th><th>이름</th><th>시간</th><th>힌트</th></tr></thead><tbody>${P.top.map((r, i) => `<tr${r.me ? ' class="me"' : ''}><td>${i + 1}</td><td>${esc(r.n)}</td><td>${fmt(r.t)}</td><td>${r.h}</td></tr>`).join('')}</tbody></table>${P.me && P.me.rank > P.top.length ? `<p class="small">… 내 기록: ${P.me.rank}등 · ${fmt(P.me.t)} · 힌트 ${P.me.h}개</p>` : ''}`; }
