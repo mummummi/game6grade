@@ -137,3 +137,5 @@ details.nt summary{cursor:pointer;font-family:Jua;color:var(--gold)}
 .bd-list li.me{background:#7cf3ff2e;outline:2px solid #7cf3ff}
 .bd-mine{text-align:center;padding:8px;border-radius:12px;background:#7cf3ff2e;outline:2px solid #7cf3ff;margin:6px 0;font-size:17px}
 @media(max-width:520px){.bd-ttl{font-size:19px}.pd-m{font-size:32px}.pd-n{font-size:15px}.bd-pod{min-height:160px}.bd-list li{font-size:15px;grid-template-columns:32px 1fr auto 50px}}
+/* 휴대전화: 긴 제목이 홈 단추 밑으로 겹치지 않게 줄임표로 줄이고, 알림은 단추 아래에 띄워요 */
+@media(max-width:520px){.ttl b{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toast{top:112px}}
