@@ -6,6 +6,7 @@
 import { dressPerson } from './person.js?v=1';
 import { natureKit, tintGeo } from './nature.js?v=2';
 import * as THREE from 'three';
+import { installGfx, EXPO } from './gfx.js?v=1';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 /* 물건의 실제 모양으로 바닥 높이를 재려면 빠른 광선 검사(three-mesh-bvh)가 필요해요. 못 불러오면 예전처럼 평평한 바닥으로 움직여요. */
 let BVH = false;
@@ -22,7 +23,8 @@ let QSAVED = null; try { QSAVED = localStorage.getItem(QK); } catch (e) { }
 export const RANK_URL = 'https://uvikvcarmmgwfpozyiuc.supabase.co/rest/v1/rpc/class_hub?apikey=sb_publishable_tDX54KOnJmTtVW1HaURZEA_5om8ZP8x'; /* 게임교실 학급 연결 서버 (멈뭄미) */
 export const LOWQ = QSAVED !== 'high'; /* 기본은 편안하게(렉 적음), 선명하게는 직접 골라야 켜져요 */
 const toLambert = m => { if (!m || !m.isMeshStandardMaterial) return m; const n = new THREE.MeshLambertMaterial({ color: m.color, map: m.map, emissive: m.emissive, emissiveIntensity: m.emissiveIntensity, emissiveMap: m.emissiveMap, side: m.side, transparent: m.transparent, opacity: m.opacity, alphaTest: m.alphaTest, alphaMap: m.alphaMap, vertexColors: m.vertexColors, depthWrite: m.depthWrite }); n.name = m.name; n.userData = m.userData; return n; };
-export const M = (c, o = {}) => LOWQ ? new THREE.MeshLambertMaterial({ color: c, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 }) : new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .7, metalness: o.m ?? 0, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 });
+export const M = (c, o = {}) => { const m = M0(c, o); m.userData.shine = (o.m ?? 0) >= .3 ? .42 : (o.r ?? .7) <= .35 ? .2 : 0; return m; };
+const M0 = (c, o = {}) => LOWQ ? new THREE.MeshLambertMaterial({ color: c, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 }) : new THREE.MeshStandardMaterial({ color: c, roughness: o.r ?? .7, metalness: o.m ?? 0, map: o.map || null, emissive: o.e ?? 0x000000, emissiveIntensity: o.ei ?? 1, side: o.side ?? THREE.FrontSide, transparent: !!o.t, opacity: o.op ?? 1 });
 export const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
 export const cyl = (rt, rb, h, m, s = 24) => new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, s), m);
 export const sph = (r, m, s = 24) => new THREE.Mesh(new THREE.SphereGeometry(r, s, Math.max(8, s * .66 | 0)), m);
@@ -84,7 +86,7 @@ export async function runGame(cfg) {
   /* 상태 (이어하기 저장) */
   const fresh = () => ({ v: cfg.saveVer || 1, room: 0, flags: {}, items: [], notes: [], hints: cfg.rooms.map(() => 0), ph: 0, phl: {}, t: 0, started: false, won: false, x: null, z: null, yaw: 0 });
   let S = fresh(); let saved = null; try { saved = JSON.parse(localStorage.getItem(KEY)); } catch (e) { } if (saved && (saved.v || 1) !== (cfg.saveVer || 1)) saved = null;
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
+  const save = () => { try { S.y = footY; localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } };
   let sel = null;
 
   /* 소리 */
@@ -136,7 +138,7 @@ export async function runGame(cfg) {
   const RS = cfg.rooms.map((room, i) => {
     const group = new THREE.Group(); group.visible = false; scene.add(group);
     const R = { room, i, group, colliders: [], inter: {}, pickables: [], sparks: [], refs: {} };
-    const ctx = { THREE, scene: group, camera, M, box, cyl, sph, at, faceTo, ctex, rnd, MD, nat: NAT, tint: (g, col, light = 0xeadbc4, dark = 0x2b2420) => tintGeo(THREE, g, col, light, dark), byName, dress: inner => dressPerson(THREE, MODELS.people, inner), rectRoom: o => rectRoom(ctx, o),
+    const ctx = { THREE, scene: group, camera, M, box, cyl, sph, at, faceTo, ctex, rnd, MD, nat: NAT, tint: (g, col, light = 0xeadbc4, dark = 0x2b2420) => tintGeo(THREE, g, col, light, dark), byName, dress: inner => { inner.userData.gfxDyn = true; return dressPerson(THREE, MODELS.people, inner); }, rectRoom: o => rectRoom(ctx, o),
       col: (x, z, r) => R.colliders.push({ x, z, r }),
       obj(id, g, pt, label, range = 1.8) { g.traverse(o => { if (o.isMesh) { o.userData.oid = id; R.pickables.push(o); } }); R.inter[id] = { id, g, pt: [pt[0], pt[1]], label, range }; if (cfg.sparkles && id !== 'back' && !(room.decoys || []).includes(id) && !R.sparks.some(s => s[0] === id)) ctx.spark(id, [g.position.x, (room.sparkY || {})[id] ?? 2.0, g.position.z]); },
       spark(id, p) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: sparkTex, transparent: true, depthWrite: false })); s.position.set(...p); s.userData.base = p[1]; group.add(s); R.sparks.push([id, s]); } };
@@ -310,7 +312,7 @@ export async function runGame(cfg) {
   const fadeEl = $('fade');
   function enter(i, fromBack) {
     cur.group.visible = false; cur = RS[i]; cur.group.visible = true; S.room = i;
-    const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = R.exposure ?? 1.1; if (R.far == null && cur._autoFar == null) { /* 먼 산·하늘이 잘리지 않게 방 크기에 맞춰 시야 거리를 정해요 */ try { const bb = new THREE.Box3().setFromObject(cur.group); const m = Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x), Math.abs(bb.min.z), Math.abs(bb.max.z)); cur._autoFar = Math.min(700, Math.max(80, isFinite(m) ? m * 1.5 + 30 : 80)); } catch (e) { cur._autoFar = 80; } } camera.far = R.far ?? cur._autoFar ?? 80; camera.updateProjectionMatrix();
+    const R = cur.room; scene.background = new THREE.Color(R.bg ?? 0x101826); renderer.toneMappingExposure = (R.exposure ?? 1.1) * EXPO; if (R.far == null && cur._autoFar == null) { /* 먼 산·하늘이 잘리지 않게 방 크기에 맞춰 시야 거리를 정해요 */ try { const bb = new THREE.Box3().setFromObject(cur.group); const m = Math.max(Math.abs(bb.min.x), Math.abs(bb.max.x), Math.abs(bb.min.z), Math.abs(bb.max.z)); cur._autoFar = Math.min(700, Math.max(80, isFinite(m) ? m * 1.5 + 30 : 80)); } catch (e) { cur._autoFar = 80; } } camera.far = R.far ?? cur._autoFar ?? 80; camera.updateProjectionMatrix();
     camSnap = true; prepTops(cur); colCache.clear(); cur._cm = null; footY = 0; vy = 0; swimming = false; const st = fromBack && R.backStart ? R.backStart : R.start; S.x = st.x; S.z = st.z; S.yaw = st.yaw || 0; S.pitch = -.05;
     $('roomName').textContent = `${R.name} (${i + 1}/${RS.length})`; save();
     if (S.started && !fromBack && R.intro && !flag('intro:' + i)) { setFlag('intro:' + i); toast(R.intro, 4200); }
@@ -355,7 +357,7 @@ export async function runGame(cfg) {
   if (saved && saved.started && !saved.won) $('introActs').insertAdjacentHTML('afterbegin', `<button class="big" id="contBtn" type="button">이어하기 (${esc(cfg.rooms[saved.room]?.name || '')} · ${fmt(saved.t)})</button>`);
   const begin = () => { if (window.__pickChar) { const id = window.__pickChar(); applyChar(id); if (id !== 'hero' && !third) toggleView(); } $('intro').classList.remove('on'); S.started = true; save(); enter(S.room, false); if (S.x != null && saved && S === saved) { } paused = false; drawInv(); $('hintN').textContent = hintTotal(); beep(660, .08); };
   sb.onclick = () => { S = fresh(); try { localStorage.removeItem(KEY); } catch (e) { } begin(); toast(cfg.firstToast || '방 안의 물건을 조사해 단서를 찾아요!', 3600); };
-  const cb = $('contBtn'); if (cb) cb.onclick = () => { const keep = { x: saved.x, z: saved.z, yaw: saved.yaw }; S = saved; begin(); if (keep.x != null) { S.x = keep.x; S.z = keep.z; S.yaw = keep.yaw; } toast('이어서 해요! 📒 수첩에 모은 단서가 있어요.', 3000); };
+  const cb = $('contBtn'); if (cb) cb.onclick = () => { const keep = { x: saved.x, z: saved.z, yaw: saved.yaw, y: saved.y }; S = saved; begin(); if (keep.x != null) { S.x = keep.x; S.z = keep.z; S.yaw = keep.yaw; if (keep.y > 0) footY = keep.y + .02; /* 계단·발판 위에서 저장했으면 그 높이에서 이어서 시작해요 (바닥 높이로 두면 물건 속에 끼어요) */ } toast('이어서 해요! 📒 수첩에 모은 단서가 있어요.', 3000); };
   { let rk = null; try { rk = sessionStorage.getItem('esc3d2-resume'); sessionStorage.removeItem('esc3d2-resume'); } catch (e) { } if (rk === KEY && cb) setTimeout(() => cb.click(), 150); }
 
   /* 움직임 */
@@ -383,7 +385,9 @@ export async function runGame(cfg) {
     if (top !== null) iv.push([-99, top]); if (!iv.length) iv.push([-99, 0]); if (colCache.size > 8000) colCache.clear(); colCache.set(k, { t: now, iv }); return iv; }
   function standAt(x, z, fy, step) { let g = -99; for (const [b, t, fl] of column(x, z)) { if (t <= fy + step) { if (t > g) g = t; } else if (!fl && b < fy + 1.5) return null; } return g === -99 ? 0 : g; }
   function footAt(x, z, fy) { const step = swimming ? .65 : .32; let g = -99; for (const [ox, oz] of FP) { const v = standAt(x + ox, z + oz, fy, step); if (v === null) return null; if (v > g) g = v; } const W = waterAt(x, z); if (W) g = Math.max(g, W.surface - 1.15); for (const c of cur.colliders) if (c.top != null && fy >= c.top - .12 && Math.hypot(x - c.x, z - c.z) < c.r + .05) g = Math.max(g, c.top); return g; }
-  function groundAt(x, z, fy) { if (!hmOn()) return groundOld(x, z, fy); const g = footAt(x, z, fy); return g === null ? groundOld(x, z, fy) : g; }
+  function groundAt(x, z, fy) { if (!hmOn()) return groundOld(x, z, fy); const g = footAt(x, z, fy); if (g !== null) return g;
+    /* 의자 같은 물건에 몸이 걸친 자리: 맨바닥(0)으로 꺼지지 않게, 발밑에 있는 가장 높은 바닥을 찾아 서요 */
+    let h = groundOld(x, z, fy); for (const [ox, oz] of FP) for (const [, t] of column(x + ox, z + oz)) if (t <= fy + .32 && t > h) h = t; return h; }
   function move(dt) { let f = 0, s = 0; if (keys.has('w') || keys.has('arrowup')) f++; if (keys.has('s') || keys.has('arrowdown')) f--; if (keys.has('d') || keys.has('arrowright')) s++; if (keys.has('a') || keys.has('arrowleft')) s--; f -= mv.y; s += mv.x; const l = Math.hypot(f, s); if (l > 1) { f /= l; s /= l; } const sy = Math.sin(S.yaw), cy = Math.cos(S.yaw), sp = (cfg.speed ?? 2.5) * (swimming ? .62 : 1); let nx = S.x + (-sy * f + cy * s) * sp * dt, nz = S.z + (-cy * f - sy * s) * sp * dt; for (const c of cur.colliders) { if (c.top != null && footY >= c.top - .12) continue; const dx = nx - c.x, dz = nz - c.z, d = Math.hypot(dx, dz), m = c.r + PR; if (d < m && d > 1e-4) { nx = c.x + dx / d * m; nz = c.z + dz / d * m; } } [nx, nz] = clampIn(nx, nz, .5);
     if (hmOn() && ghostT <= 0) { if (footAt(S.x, S.z, footY) !== null) { const ok = (x, z) => footAt(x, z, footY) !== null; if (!ok(nx, nz)) { if (ok(nx, S.z)) nz = S.z; else if (ok(S.x, nz)) nx = S.x; else { nx = S.x; nz = S.z; } } } }
     else if (cur.room.water) { const hi = (x, z) => groundAt(x, z, footY) - footY > .55; if (hi(nx, nz)) { if (!hi(nx, S.z)) nz = S.z; else if (!hi(S.x, nz)) nx = S.x; else { nx = S.x; nz = S.z; } } }
@@ -405,6 +409,7 @@ export async function runGame(cfg) {
   let fpsN = 0, fpsT = 0, lowTip = 0; const air = () => vy !== 0 || footY > groundAt(S.x, S.z, footY) + .02;
   function doJump() { if (paused || !S.started || (S.won && !S.free) || (air() && !swimming)) return; vy = swimming ? 3.2 : 5.0; footY += .001; }
   { const jb = $('jumpBtn'); if (jb) { const go = e => { e.preventDefault(); e.stopPropagation(); doJump(); }; jb.addEventListener('pointerdown', go); jb.addEventListener('touchstart', go, { passive: false }); } }
+  const gfx = installGfx({ scene, renderer, hero, get cur() { return cur; }, get third() { return third; }, get footY() { return footY; }, get swim() { return swimming; } });
   function frame() {
     const dt = Math.min(clock.getDelta(), .05), tt = clock.elapsedTime;
     if (!paused) { if (!S.won) S.t += dt; move(dt); vertical(dt); $('clock').textContent = fmt(S.t); saveT += dt; if (saveT > 3) { saveT = 0; save(); } } else walk = 0;
@@ -422,7 +427,7 @@ export async function runGame(cfg) {
     inFrame = true; try { cur.room.onFrame && cur.room.onFrame(dt, tt, api); } finally { inFrame = false; }
     if (fp) { hero.visible = third && !useAv; avatar.visible = third && useAv; [S.x, S.z, S.yaw, S.pitch] = fp; camera.position.copy(fp[4]); camera.quaternion.copy(fp[5]); for (const o of fadersOf(cur)) o.material.opacity = 0; }
     if (!paused && S.started && !document.hidden) { const nw = performance.now(); if (!fpsT) fpsT = nw; fpsN++; if (nw - fpsT > 4000) { const fps = fpsN * 1000 / (nw - fpsT); fpsN = 0; fpsT = nw; if (fps < 26 && PRX > .62) { PRX = Math.max(.6, PRX - .15); renderer.setPixelRatio(PRX); resize(); if (!LOWQ && !lowTip) { lowTip = 1; toast('화면이 버벅이면 오른쪽 위 ✨ 버튼을 눌러 ⚡ 부드럽게 모드로 바꿔 보세요.', 3200); } } } }
-    renderer.render(scene, camera); requestAnimationFrame(frame);
+    gfx.step(dt, tt); renderer.render(scene, camera); requestAnimationFrame(frame);
   }
   enter(0, false); cur.group.visible = true; requestAnimationFrame(frame);
   if (location.search.includes('debug')) window.__dbg = { get S() { return S; }, get foot() { return footY; }, get swim() { return swimming; }, camera, jump: () => doJump(), get cur() { return cur; }, footAt: (x, z, fy) => footAt(x, z, fy), get hm() { return hmOn(); }, enter: i => enter(i), board: (d, t) => showBoard(d, t), api, run, select: id => { sel = id; drawInv(); }, rooms: RS, get cur() { return cur.i; } };
